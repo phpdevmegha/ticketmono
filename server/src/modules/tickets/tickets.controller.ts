@@ -2,6 +2,7 @@ import { Body, Controller, Get, Param, ParseIntPipe, Patch, Post, UseGuards } fr
 import { TicketsService } from '../tickets/tickets.service.js';
 import { CreateTicketDto } from '../tickets/dto/create-ticket.dto.js';
 import { ChangeStatusDto } from '../tickets/dto/change-status.dto.js';
+import { AssignTicketDto } from '../tickets/dto/assign-ticket.dto.js';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard.js';
 import { RolesGuard } from '../../common/guards/roles.guard.js';
 import { CurrentUser } from '../../common/decorators/current-user.decorator.js';
@@ -41,5 +42,14 @@ export class TicketsController {
     @Body() dto: ChangeStatusDto,
   ) {
     return this.tickets.changeStatus(user, id, dto);
+  }
+  
+  @Patch(':id/assignee')
+  assign(
+    @CurrentUser() user: AuthUser,
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: AssignTicketDto,
+  ) {
+    return this.tickets.assign(user, id, dto);
   }
 }

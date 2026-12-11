@@ -15,4 +15,11 @@ export class UsersService {
       .where({ id })
       .first();
   }
+  listSupportAgents() {
+    return this.prisma.db.orm.public.User
+      .select('id', 'name')
+      .where({ role: 'SUPPORT' })
+      .orderBy((u) => u.name.asc())
+      .all();
+  }
 }

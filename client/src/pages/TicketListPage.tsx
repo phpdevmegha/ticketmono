@@ -34,6 +34,7 @@ export default function TicketListPage() {
           <thead>
             <tr>
               <th>ID</th><th>Subject</th><th>Priority</th><th>Status</th>
+              {user?.role === 'SUPPORT' && <th>Assigned to</th>}
               {user?.role === 'SUPPORT' && <th>Created by</th>}
               <th>Created</th>
             </tr>
@@ -45,6 +46,7 @@ export default function TicketListPage() {
                 <td><Link to={`/tickets/${t.id}`}>{t.subject}</Link></td>
                 <td>{label(t.priority)}</td>
                 <td>{label(t.status)}</td>
+                {user?.role === 'SUPPORT' && <td>{t.assignee?.name ?? 'Unassigned'}</td>}
                 {user?.role === 'SUPPORT' && <td>{t.createdBy?.name}</td>}
                 <td>{formatDate(t.createdAt)}</td>
               </tr>

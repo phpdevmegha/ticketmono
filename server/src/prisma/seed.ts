@@ -8,6 +8,7 @@ async function main() {
   const users = [
     { name: 'Demo Client', email: 'client@ticketmono.dev', passwordHash, role: 'CLIENT' as const },
     { name: 'Demo Support', email: 'support@ticketmono.dev', passwordHash, role: 'SUPPORT' as const },
+    { name: 'Second Support', email: 'support2@ticketmono.dev', passwordHash, role: 'SUPPORT'  as const },
   ];
 
   for (const user of users) {

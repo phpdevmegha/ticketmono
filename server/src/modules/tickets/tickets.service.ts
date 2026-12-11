@@ -3,14 +3,18 @@ import { PrismaService } from '../../prisma/prisma.service.js';
 import type { AuthUser } from '../../common/decorators/roles.decorator.js';
 import { CreateTicketDto } from '../tickets/dto/create-ticket.dto.js';
 import { ChangeStatusDto } from '../tickets/dto/change-status.dto.js';
+import { AssignTicketDto } from '../tickets/dto/assign-ticket.dto.js';
 import { HistoryService } from '../../modules/history/history.service.js';
 import { ALLOWED_TRANSITIONS, StatusName } from './statuses.js';
+import { UsersService } from '../../modules/users/users.service.js';
+import { ticketPolicy } from './ticket.policy.js';
 
 @Injectable()
 export class TicketsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly historyService: HistoryService,
+    private readonly users: UsersService,
   ) {}
 
   private get tickets() {
@@ -40,44 +44,42 @@ export class TicketsService {
       return this.tickets
         .where({ createdById: user.id })
         .include('createdBy', (u) => u.select('id', 'name'))
+        .include('assignee', (u) => u.select('id', 'name'))
         .orderBy((t) => t.createdAt.desc())
         .all();
     }
     return this.tickets
       .include('createdBy', (u) => u.select('id', 'name'))
+      .include('assignee', (u) => u.select('id', 'name'))
       .orderBy((t) => t.createdAt.desc())
       .all();
   }
 
-  // Used by other modules too: throws 404 when this user may not see the ticket.
+  // Also used by other modules: throws 404 when this user may not see the ticket.
   async findOne(user: AuthUser, id: number) {
     const ticket = await this.tickets
       .where({ id })
       .include('createdBy', (u) => u.select('id', 'name', 'email'))
+      .include('assignee', (u) => u.select('id', 'name'))
       .first();
 
-    if (!ticket || (user.role === 'CLIENT' && ticket.createdById !== user.id)) {
+    if (!ticket || !ticketPolicy.canView(user, ticket)) {
       throw new NotFoundException('Ticket not found');
     }
     return ticket;
   }
 
-  // The detail response also tells the UI which statuses this user may pick next.
   async getDetail(user: AuthUser, id: number) {
     const ticket = await this.findOne(user, id);
-    return { ...ticket, nextStatuses: this.nextStatuses(user, ticket) };
-  }
-
-  nextStatuses(user: AuthUser, ticket: { status: string; createdById: string }): StatusName[] {
-    if (user.role !== 'SUPPORT' || ticket.createdById === user.id) return [];
-    return ALLOWED_TRANSITIONS[ticket.status as StatusName] ?? [];
+    return { ...ticket, permissions: ticketPolicy.permissions(user, ticket) };
   }
 
   async changeStatus(user: AuthUser, id: number, dto: ChangeStatusDto) {
     const ticket = await this.findOne(user, id);
 
-    if (ticket.createdById === user.id) {
-      throw new ForbiddenException('You cannot change the status of a ticket you created');
+    const allowed = ticketPolicy.nextStatuses(user, ticket);
+    if (allowed.length === 0) {
+      throw new ForbiddenException('You cannot change the status of this ticket');
     }
 
     const from = ticket.status as StatusName;
@@ -86,7 +88,7 @@ export class TicketsService {
     if (from === to) {
       throw new BadRequestException(`Ticket is already ${to}`);
     }
-    if (!ALLOWED_TRANSITIONS[from]?.includes(to)) {
+    if (!allowed.includes(to)) {
       throw new BadRequestException(`Cannot move a ticket from ${from} to ${to}`);
     }
 
@@ -98,6 +100,43 @@ export class TicketsService {
         action: 'status_changed',
         fromValue: from,
         toValue: to,
+      });
+      return updated;
+    });
+  }
+
+  async assign(user: AuthUser, id: number, dto: AssignTicketDto) {
+    const ticket = await this.findOne(user, id);
+
+    if (!ticketPolicy.canAssign(user, ticket)) {
+      throw new ForbiddenException('You cannot assign this ticket');
+    }
+
+    const assigneeId = dto.assigneeId ?? null;
+    if (assigneeId === (ticket.assigneeId ?? null)) {
+      throw new BadRequestException('The ticket already has this assignee');
+    }
+
+    let newName: string | null = null;
+    if (assigneeId) {
+      const agent = await this.users.findById(assigneeId);
+      if (!agent || agent.role !== 'SUPPORT') {
+        throw new BadRequestException('The assignee must be a support agent');
+      }
+      if (agent.id === ticket.createdById) {
+        throw new BadRequestException('A ticket cannot be assigned to the person who created it');
+      }
+      newName = agent.name;
+    }
+
+    return this.prisma.db.transaction(async (tx) => {
+      const updated = await tx.orm.public.Ticket.where({ id }).update({ assigneeId });
+      await this.historyService.record(tx, {
+        ticketId: id,
+        actorId: user.id,
+        action: 'assigned',
+        fromValue: ticket.assignee?.name ?? null,
+        toValue: newName,
       });
       return updated;
     });

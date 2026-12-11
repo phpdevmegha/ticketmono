@@ -22,3 +22,5 @@ th, td { text-align: left; padding: 10px; border-bottom: 1px solid #e3e4e5; font
 .check { flex-direction: row; align-items: center; gap: 8px; font-weight: 400; }
 .history { padding-left: 18px; }
 .history li { margin: 6px 0; font-size: 14px; }
+
+button.secondary { background: #e2e8f0; color: #0f172a; }

@@ -1,26 +1,27 @@
 import { useState } from 'react';
 import { api } from '../api';
 import type { Ticket } from '../api';
+import { useAuth } from '../auth/AuthContext';
 import { label } from '../format';
 
 type Props = { ticket: Ticket; onChanged: () => void };
 
 export default function StatusControl({ ticket, onChanged }: Props) {
+  const { user } = useAuth();
   const [next, setNext] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const options = ticket.nextStatuses ?? [];
+  const options = ticket.permissions?.nextStatuses ?? [];
 
-  if (options.length === 0) return null; // the server says this user cannot change the status
+  if (options.length === 0) return null; // the server says this user has no status action here
 
-  async function save() {
-    if (!next) return;
+  async function change(status: string) {
     setBusy(true);
     setError('');
     try {
       await api(`/tickets/${ticket.id}/status`, {
         method: 'PATCH',
-        body: JSON.stringify({ status: next }),
+        body: JSON.stringify({ status }),
       });
       setNext('');
       onChanged();
@@ -31,6 +32,17 @@ export default function StatusControl({ ticket, onChanged }: Props) {
     }
   }
 
+  if (user?.role === 'CLIENT') {
+    return (
+      <div className="inline">
+        <strong>Is your problem fixed?</strong>
+        <button onClick={() => change('CLOSED')} disabled={busy}>Yes, close the ticket</button>
+        <button className="secondary" onClick={() => change('IN_PROGRESS')} disabled={busy}>No, reopen it</button>
+        {error && <span className="error">{error}</span>}
+      </div>
+    );
+  }
+
   return (
     <div className="inline">
       <select value={next} onChange={(e) => setNext(e.target.value)}>
@@ -39,7 +51,7 @@ export default function StatusControl({ ticket, onChanged }: Props) {
           <option key={s} value={s}>{label(s)}</option>
         ))}
       </select>
-      <button onClick={save} disabled={!next || busy}>Update</button>
+      <button onClick={() => change(next)} disabled={!next || busy}>Update</button>
       {error && <span className="error">{error}</span>}
     </div>
   );

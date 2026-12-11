@@ -10,8 +10,14 @@ export type Ticket = {
   status: string;
   createdAt: string;
   createdById?: string;
-  nextStatuses?: string[];
+  assigneeId?: string | null;
   createdBy?: { id: string; name: string; email?: string };
+  assignee?: { id: string; name: string } | null;
+  permissions?: {
+    nextStatuses: string[];
+    canAssign: boolean;
+    canAddInternalNote: boolean;
+  };
 };
 
 export type Message = {

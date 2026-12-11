@@ -3,7 +3,7 @@ import { PrismaService } from '../../prisma/prisma.service.js';
 import { TicketsService } from '../tickets/tickets.service.js';
 import type { AuthUser } from '../../common/decorators/roles.decorator.js';
 import { CreateMessageDto } from './dto/create-message.dto.js';
-
+import { ticketPolicy } from '../tickets/ticket.policy.js';
 @Injectable()
 export class MessagesService {
   constructor(
@@ -36,10 +36,10 @@ export class MessagesService {
   async add(user: AuthUser, ticketId: number, dto: CreateMessageDto) {
     const ticket = await this.tickets.findOne(user, ticketId);
 
-    if (ticket.status === 'CLOSED') {
+    if (!ticketPolicy.canReply(ticket)) {
       throw new BadRequestException('This ticket is closed');
     }
-    if (dto.isInternal && user.role !== 'SUPPORT') {
+    if (dto.isInternal && !ticketPolicy.canAddInternalNote(user)) {
       throw new ForbiddenException('Only support can add internal notes');
     }
 

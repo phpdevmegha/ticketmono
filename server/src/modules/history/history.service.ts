@@ -6,8 +6,8 @@ type HistoryEntry = {
   ticketId: number;
   actorId: string;
   action: string;
-  fromValue?: string;
-  toValue?: string;
+  fromValue?: string | null;
+  toValue?: string | null;
 };
 
 @Injectable()

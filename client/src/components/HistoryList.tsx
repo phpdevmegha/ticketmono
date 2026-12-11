@@ -8,6 +8,9 @@ function describe(h: HistoryEntry) {
   if (h.action === 'status_changed') {
     return `changed status from ${label(h.fromValue ?? '')} to ${label(h.toValue ?? '')}`;
   }
+  if (h.action === 'assigned') {
+    return h.toValue ? `assigned the ticket to ${h.toValue}` : `removed the assignee (${h.fromValue})`;
+  }
   return h.action;
 }
 

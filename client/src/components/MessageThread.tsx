@@ -2,13 +2,11 @@ import { useCallback, useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { api } from '../api';
 import type { Message } from '../api';
-import { useAuth } from '../auth/AuthContext';
 import { formatDate } from '../format';
 
-type Props = { ticketId: number; closed: boolean };
+type Props = { ticketId: number; closed: boolean; canInternal: boolean };
 
-export default function MessageThread({ ticketId, closed }: Props) {
-  const { user } = useAuth();
+export default function MessageThread({ ticketId, closed, canInternal }: Props) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [body, setBody] = useState('');
   const [internal, setInternal] = useState(false);
@@ -62,7 +60,7 @@ export default function MessageThread({ ticketId, closed }: Props) {
       ) : (
         <form onSubmit={send}>
           <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={3} placeholder="Write a reply..." required />
-          {user?.role === 'support' && (
+          {canInternal && (
             <label className="check">
               <input type="checkbox" checked={internal} onChange={(e) => setInternal(e.target.checked)} />
               Internal note (hidden from the client)
