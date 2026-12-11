@@ -1,0 +1,83 @@
+// use prisma-8
+
+enum Role {
+  CLIENT
+  SUPPORT
+}
+
+enum Priority {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum Status {
+  OPEN
+  IN_PROGRESS
+  PENDING
+  RESOLVED
+  CLOSED
+}
+
+model User {
+  id              String          @id @onCreate(uuid())
+  name            String
+  email           String          @unique
+  passwordHash    String          @map("password_hash")
+  role            Role
+  createdAt       DateTime        @default(now()) @map("created_at")
+  ticketsCreated  Ticket[]        @relation("CreatedBy")
+  ticketsAssigned Ticket[]        @relation("AssignedTo")
+  messages        TicketMessage[]
+  history         TicketHistory[]
+
+  @@map("users")
+}
+
+model Ticket {
+  id          Int             @id @default(autoincrement())
+  subject     String
+  description String
+  priority    Priority        @default(MEDIUM)
+  status      Status          @default(OPEN)
+  createdById String          @map("created_by")
+  createdBy   User            @relation("CreatedBy", fields: [createdById], references: [id])
+  assigneeId  String?         @map("assignee_id")
+  assignee    User?           @relation("AssignedTo", fields: [assigneeId], references: [id])
+  createdAt   DateTime        @default(now()) @map("created_at")
+  updatedAt   DateTime        @onCreate(now()) @onUpdate(now()) @map("updated_at")
+  messages    TicketMessage[]
+  history     TicketHistory[]
+
+  @@index([createdById])
+  @@index([status])
+  @@map("tickets")
+}
+
+model TicketMessage {
+  id         Int      @id @default(autoincrement())
+  ticketId   Int      @map("ticket_id")
+  ticket     Ticket   @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  authorId   String   @map("author_id")
+  author     User     @relation(fields: [authorId], references: [id])
+  body       String
+  isInternal Boolean  @default(false) @map("is_internal")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@map("ticket_messages")
+}
+
+model TicketHistory {
+  id        Int      @id @default(autoincrement())
+  ticketId  Int      @map("ticket_id")
+  ticket    Ticket   @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  actorId   String   @map("actor_id")
+  actor     User     @relation(fields: [actorId], references: [id])
+  action    String
+  fromValue String?  @map("from_value")
+  toValue   String?  @map("to_value")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("ticket_history")
+}
