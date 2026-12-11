@@ -13,3 +13,12 @@ button:disabled { opacity: 0.6; cursor: not-allowed; }
 table { width: 100%; border-collapse: collapse; background: #fff; }
 th, td { text-align: left; padding: 10px; border-bottom: 1px solid #e3e4e5; font-size: 14px; }
 .error { color: #d92d20; }
+.stack > * + * { margin-top: 12px; }
+.inline { display: flex; gap: 8px; align-items: center; }
+.muted { color: #667085; font-size: 13px; }
+.badge { display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: 10px; background: #e0e7ff; color: #1d4ed8; font-size: 12px; font-weight: 600; }
+.msg { padding: 10px 12px; margin: 8px 0; border: 1px solid #e3e4e5; border-radius: 8px; background: #fff; }
+.msg.internal { background: #fff7e6; border-color: #f5c26b; }
+.check { flex-direction: row; align-items: center; gap: 8px; font-weight: 400; }
+.history { padding-left: 18px; }
+.history li { margin: 6px 0; font-size: 14px; }

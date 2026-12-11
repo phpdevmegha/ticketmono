@@ -1,9 +1,11 @@
-import { Body, Controller, Get, Param, ParseIntPipe, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Param, ParseIntPipe, Patch, Post, UseGuards } from '@nestjs/common';
 import { TicketsService } from '../tickets/tickets.service.js';
 import { CreateTicketDto } from '../tickets/dto/create-ticket.dto.js';
+import { ChangeStatusDto } from '../tickets/dto/change-status.dto.js';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard.js';
 import { RolesGuard } from '../../common/guards/roles.guard.js';
 import { CurrentUser } from '../../common/decorators/current-user.decorator.js';
+import { Roles } from '../../common/decorators/roles.decorator.js';
 import type { AuthUser } from '../../common/decorators/roles.decorator.js';
 
 @Controller('tickets')
@@ -23,6 +25,21 @@ export class TicketsController {
 
   @Get(':id')
   findOne(@CurrentUser() user: AuthUser, @Param('id', ParseIntPipe) id: number) {
-    return this.tickets.findOne(user, id);
+    return this.tickets.getDetail(user, id);
+  }
+
+  @Get(':id/history')
+  history(@CurrentUser() user: AuthUser, @Param('id', ParseIntPipe) id: number) {
+    return this.tickets.history(user, id);
+  }
+
+  @Patch(':id/status')
+  @Roles('SUPPORT')
+  changeStatus(
+    @CurrentUser() user: AuthUser,
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: ChangeStatusDto,
+  ) {
+    return this.tickets.changeStatus(user, id, dto);
   }
 }

@@ -9,9 +9,27 @@ export type Ticket = {
   priority: string;
   status: string;
   createdAt: string;
+  createdById?: string;
+  nextStatuses?: string[];
   createdBy?: { id: string; name: string; email?: string };
 };
 
+export type Message = {
+  id: number;
+  body: string;
+  isInternal: boolean;
+  createdAt: string;
+  author?: { id: string; name: string };
+};
+
+export type HistoryEntry = {
+  id: number;
+  action: string;
+  fromValue: string | null;
+  toValue: string | null;
+  createdAt: string;
+  actor?: { id: string; name: string };
+};
 export async function api<T>(path: string, options: Omit<RequestInit, 'headers'> = {}): Promise<T> {
   const token = localStorage.getItem('token');
   const res = await fetch(`${API}${path}`, {

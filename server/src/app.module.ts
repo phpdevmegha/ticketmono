@@ -6,14 +6,18 @@ import { UsersModule } from './modules/users/users.module.js';
 import { TicketsModule } from './modules/tickets/tickets.module.js';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
+import { HistoryModule } from './modules/history/history.module.js';
+import { MessagesModule } from './modules/messages/messages.module.js';
 
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
     PrismaModule,
-    AuthModule,
     UsersModule,
+    AuthModule,
+    HistoryModule,
     TicketsModule,
+    MessagesModule,
   ],
   controllers: [AppController],
   providers: [AppService],

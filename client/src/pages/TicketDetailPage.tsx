@@ -1,28 +1,48 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api } from '../api';
 import type { Ticket } from '../api';
 import { formatDate, label, ticketCode } from '../format';
+import StatusControl from '../components/StatusControl';
+import MessageThread from '../components/MessageThread';
+import HistoryList from '../components/HistoryList';
 
 export default function TicketDetailPage() {
   const { id } = useParams();
   const [ticket, setTicket] = useState<Ticket | null>(null);
   const [error, setError] = useState('');
+  const [refreshKey, setRefreshKey] = useState(0);
+
+  const loadTicket = useCallback(
+    () => api<Ticket>(`/tickets/${id}`).then(setTicket).catch((err) => setError(err.message)),
+    [id],
+  );
 
   useEffect(() => {
-    api<Ticket>(`/tickets/${id}`).then(setTicket).catch((err) => setError(err.message));
-  }, [id]);
+    loadTicket();
+  }, [loadTicket]);
 
   if (error) return <><p className="error">{error}</p><Link to="/tickets">Back to tickets</Link></>;
   if (!ticket) return <p>Loading...</p>;
 
   return (
-    <div className="card">
+    <div className="card stack">
       <Link to="/tickets">&larr; Back</Link>
       <h2>{ticketCode(ticket.id)}: {ticket.subject}</h2>
-      <p>{label(ticket.status)} &middot; {label(ticket.priority)} priority</p>
-      <p>Created by {ticket.createdBy?.name} on {formatDate(ticket.createdAt)}</p>
+      <p>
+        <span className="badge">{label(ticket.status)}</span> {label(ticket.priority)} priority
+      </p>
+      <StatusControl
+        ticket={ticket}
+        onChanged={() => {
+          loadTicket();
+          setRefreshKey((k) => k + 1);
+        }}
+      />
+      <p className="muted">Created by {ticket.createdBy?.name} on {formatDate(ticket.createdAt)}</p>
       <p style={{ whiteSpace: 'pre-wrap' }}>{ticket.description}</p>
+      <MessageThread ticketId={ticket.id} closed={ticket.status === 'closed'} />
+      <HistoryList ticketId={ticket.id} refreshKey={refreshKey} />
     </div>
   );
 }
