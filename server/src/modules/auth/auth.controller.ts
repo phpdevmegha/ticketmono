@@ -28,7 +28,7 @@ export class AuthController {
 
   // Temporary route to prove the roles guard works. Remove it in Phase 3.
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles('support')
+  @Roles('SUPPORT')
   @Get('support-only')
   supportOnly() {
     return { message: 'Hello support agent' };

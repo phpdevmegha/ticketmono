@@ -1,6 +1,7 @@
 import { CanActivate, ExecutionContext, ForbiddenException, Injectable } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { ROLES_KEY, RoleName } from './../decorators/roles.decorator.js';
+import { ROLES_KEY } from './../decorators/roles.decorator.js';
+import type { RoleName } from './../decorators/roles.decorator.js';
 
 @Injectable()
 export class RolesGuard implements CanActivate {
