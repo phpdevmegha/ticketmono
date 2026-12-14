@@ -31,6 +31,7 @@ model User {
   ticketsAssigned Ticket[]        @relation("AssignedTo")
   messages        TicketMessage[]
   history         TicketHistory[]
+  attachments     Attachment[]
 
   @@map("users")
 }
@@ -49,6 +50,7 @@ model Ticket {
   updatedAt   DateTime        @onCreate(now()) @onUpdate(now()) @map("updated_at")
   messages    TicketMessage[]
   history     TicketHistory[]
+  attachments Attachment[]
 
   @@index([createdById])
   @@index([status])
@@ -56,14 +58,15 @@ model Ticket {
 }
 
 model TicketMessage {
-  id         Int      @id @default(autoincrement())
-  ticketId   Int      @map("ticket_id")
-  ticket     Ticket   @relation(fields: [ticketId], references: [id], onDelete: Cascade)
-  authorId   String   @map("author_id")
-  author     User     @relation(fields: [authorId], references: [id])
-  body       String
-  isInternal Boolean  @default(false) @map("is_internal")
-  createdAt  DateTime @default(now()) @map("created_at")
+  id          Int          @id @default(autoincrement())
+  ticketId    Int          @map("ticket_id")
+  ticket      Ticket       @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  authorId    String       @map("author_id")
+  author      User         @relation(fields: [authorId], references: [id])
+  body        String
+  isInternal  Boolean      @default(false) @map("is_internal")
+  createdAt   DateTime     @default(now()) @map("created_at")
+  attachments Attachment[]
 
   @@map("ticket_messages")
 }
@@ -80,4 +83,23 @@ model TicketHistory {
   createdAt DateTime @default(now()) @map("created_at")
 
   @@map("ticket_history")
+}
+
+model Attachment {
+  id           Int            @id @default(autoincrement())
+  ticketId     Int            @map("ticket_id")
+  ticket       Ticket         @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  messageId    Int?           @map("message_id")
+  message      TicketMessage? @relation(fields: [messageId], references: [id], onDelete: SetNull)
+  uploadedById String         @map("uploaded_by_id")
+  uploadedBy   User           @relation(fields: [uploadedById], references: [id])
+  originalName String         @map("original_name")
+  storedName   String         @unique @map("stored_name")
+  mimeType     String         @map("mime_type")
+  sizeBytes    Int            @map("size_bytes")
+  createdAt    DateTime       @default(now()) @map("created_at")
+
+  @@index([ticketId])
+  @@index([messageId])
+  @@map("attachments")
 }

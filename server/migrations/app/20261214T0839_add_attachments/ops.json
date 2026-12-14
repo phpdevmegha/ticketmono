@@ -1,0 +1,299 @@
+[
+  {
+    "id": "table.attachments",
+    "label": "Create table \"attachments\"",
+    "summary": "Creates table \"attachments\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "attachments"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"attachments\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"attachments\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"attachments\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"attachments\"",
+        "sql": "CREATE TABLE \"public\".\"attachments\" (\n  \"created_at\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"id\" SERIAL NOT NULL,\n  \"mime_type\" text NOT NULL,\n  \"original_name\" text NOT NULL,\n  \"size_bytes\" int4 NOT NULL,\n  \"stored_name\" text NOT NULL,\n  \"ticket_id\" int4 NOT NULL,\n  \"uploaded_by_id\" text NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"attachments\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"attachments\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"attachments\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "unique.attachments.attachments_stored_name_key",
+    "label": "Add unique constraint on \"attachments\" (stored_name)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "attachments_stored_name_key",
+        "table": "attachments"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"attachments_stored_name_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "attachments_stored_name_key",
+          "public",
+          "\"public\".\"attachments\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"attachments_stored_name_key\" on \"attachments\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"attachments_stored_name_key\"",
+        "sql": "ALTER TABLE \"public\".\"attachments\" ADD CONSTRAINT \"attachments_stored_name_key\" UNIQUE (\"stored_name\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"attachments_stored_name_key\" exists on (stored_name)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "attachments_stored_name_key",
+          "public",
+          "\"public\".\"attachments\"",
+          "u",
+          "[\"stored_name\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.attachments.attachments_ticket_id_idx_837c90f6",
+    "label": "Create index \"attachments_ticket_id_idx_837c90f6\" on \"attachments\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "attachments_ticket_id_idx_837c90f6",
+        "table": "attachments"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"attachments_ticket_id_idx_837c90f6\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"attachments_ticket_id_idx_837c90f6\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"attachments_ticket_id_idx_837c90f6\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"attachments_ticket_id_idx_837c90f6\"",
+        "sql": "CREATE INDEX \"attachments_ticket_id_idx_837c90f6\" ON \"public\".\"attachments\" (\"ticket_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"attachments_ticket_id_idx_837c90f6\" exists on \"attachments\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"attachments_ticket_id_idx_837c90f6\"",
+          "i",
+          "I",
+          "\"public\".\"attachments\"",
+          "btree",
+          "[\"ticket_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.attachments.attachments_uploaded_by_id_idx_3b353c4a",
+    "label": "Create index \"attachments_uploaded_by_id_idx_3b353c4a\" on \"attachments\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "attachments_uploaded_by_id_idx_3b353c4a",
+        "table": "attachments"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"attachments_uploaded_by_id_idx_3b353c4a\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"attachments_uploaded_by_id_idx_3b353c4a\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"attachments_uploaded_by_id_idx_3b353c4a\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"attachments_uploaded_by_id_idx_3b353c4a\"",
+        "sql": "CREATE INDEX \"attachments_uploaded_by_id_idx_3b353c4a\" ON \"public\".\"attachments\" (\"uploaded_by_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"attachments_uploaded_by_id_idx_3b353c4a\" exists on \"attachments\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"attachments_uploaded_by_id_idx_3b353c4a\"",
+          "i",
+          "I",
+          "\"public\".\"attachments\"",
+          "btree",
+          "[\"uploaded_by_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.attachments.attachments_ticket_id_fkey",
+    "label": "Add foreign key \"attachments_ticket_id_fkey\" on \"attachments\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "attachments_ticket_id_fkey",
+        "table": "attachments"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"attachments_ticket_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "attachments_ticket_id_fkey",
+          "public",
+          "\"public\".\"attachments\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"attachments_ticket_id_fkey\" on \"attachments\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"attachments_ticket_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"attachments\"\nADD CONSTRAINT \"attachments_ticket_id_fkey\"\nFOREIGN KEY (\"ticket_id\")\nREFERENCES \"public\".\"tickets\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"attachments_ticket_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "attachments_ticket_id_fkey",
+          "public",
+          "\"public\".\"attachments\"",
+          "f",
+          "[\"ticket_id\"]",
+          "\"public\".\"tickets\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.attachments.attachments_uploaded_by_id_fkey",
+    "label": "Add foreign key \"attachments_uploaded_by_id_fkey\" on \"attachments\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "attachments_uploaded_by_id_fkey",
+        "table": "attachments"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"attachments_uploaded_by_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "attachments_uploaded_by_id_fkey",
+          "public",
+          "\"public\".\"attachments\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"attachments_uploaded_by_id_fkey\" on \"attachments\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"attachments_uploaded_by_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"attachments\"\nADD CONSTRAINT \"attachments_uploaded_by_id_fkey\"\nFOREIGN KEY (\"uploaded_by_id\")\nREFERENCES \"public\".\"users\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"attachments_uploaded_by_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "attachments_uploaded_by_id_fkey",
+          "public",
+          "\"public\".\"attachments\"",
+          "f",
+          "[\"uploaded_by_id\"]",
+          "\"public\".\"users\"",
+          "[\"id\"]",
+          "a",
+          "a"
+        ]
+      }
+    ]
+  }
+]

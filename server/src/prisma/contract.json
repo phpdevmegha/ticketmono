@@ -4,6 +4,10 @@
   "target": "postgres",
   "profileHash": "acce1918cc027c4643d54a338c3244818bcb05a68c5bf3bee655dc1ed12e8310",
   "roots": {
+    "attachments": {
+      "model": "Attachment",
+      "namespace": "public"
+    },
     "ticket_history": {
       "model": "TicketHistory",
       "namespace": "public"
@@ -86,6 +90,159 @@
           }
         },
         "models": {
+          "Attachment": {
+            "fields": {
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "messageId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "mimeType": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "originalName": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "sizeBytes": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "storedName": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "ticketId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "uploadedById": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "message": {
+                "cardinality": "N:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "messageId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "TicketMessage",
+                  "namespace": "public"
+                }
+              },
+              "ticket": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "ticketId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Ticket",
+                  "namespace": "public"
+                }
+              },
+              "uploadedBy": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "uploadedById"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "User",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "createdAt": {
+                  "column": "created_at"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "messageId": {
+                  "column": "message_id"
+                },
+                "mimeType": {
+                  "column": "mime_type"
+                },
+                "originalName": {
+                  "column": "original_name"
+                },
+                "sizeBytes": {
+                  "column": "size_bytes"
+                },
+                "storedName": {
+                  "column": "stored_name"
+                },
+                "ticketId": {
+                  "column": "ticket_id"
+                },
+                "uploadedById": {
+                  "column": "uploaded_by_id"
+                }
+              },
+              "namespaceId": "public",
+              "table": "attachments"
+            }
+          },
           "Ticket": {
             "fields": {
               "assigneeId": {
@@ -184,6 +341,21 @@
                 },
                 "to": {
                   "model": "User",
+                  "namespace": "public"
+                }
+              },
+              "attachments": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "ticketId"
+                  ]
+                },
+                "to": {
+                  "model": "Attachment",
                   "namespace": "public"
                 }
               },
@@ -434,6 +606,21 @@
               }
             },
             "relations": {
+              "attachments": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "messageId"
+                  ]
+                },
+                "to": {
+                  "model": "Attachment",
+                  "namespace": "public"
+                }
+              },
               "author": {
                 "cardinality": "N:1",
                 "nullable": false,
@@ -547,6 +734,21 @@
               }
             },
             "relations": {
+              "attachments": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "uploadedById"
+                  ]
+                },
+                "to": {
+                  "model": "Attachment",
+                  "namespace": "public"
+                }
+              },
               "history": {
                 "cardinality": "1:N",
                 "on": {
@@ -642,6 +844,165 @@
       "public": {
         "entries": {
           "table": {
+            "attachments": {
+              "columns": {
+                "created_at": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "id": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "default": {
+                    "expression": "autoincrement()",
+                    "kind": "function"
+                  },
+                  "nullable": false
+                },
+                "message_id": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": true
+                },
+                "mime_type": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "original_name": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "size_bytes": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                },
+                "stored_name": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "ticket_id": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                },
+                "uploaded_by_id": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "attachments_message_id_idx_8a7ff1ba"
+                  },
+                  "onDelete": "setNull",
+                  "source": {
+                    "columns": [
+                      "message_id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "attachments"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "ticket_messages"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "attachments_ticket_id_idx_837c90f6"
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "ticket_id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "attachments"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "tickets"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "attachments_uploaded_by_id_idx_3b353c4a"
+                  },
+                  "source": {
+                    "columns": [
+                      "uploaded_by_id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "attachments"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "users"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "message_id"
+                  ],
+                  "name": "attachments_message_id_idx_8a7ff1ba",
+                  "prefix": "attachments_message_id_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "ticket_id"
+                  ],
+                  "name": "attachments_ticket_id_idx_837c90f6",
+                  "prefix": "attachments_ticket_id_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "uploaded_by_id"
+                  ],
+                  "name": "attachments_uploaded_by_id_idx_3b353c4a",
+                  "prefix": "attachments_uploaded_by_id_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "stored_name"
+                  ]
+                }
+              ]
+            },
             "ticket_history": {
               "columns": {
                 "action": {
@@ -1140,7 +1501,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "d88c8f97d38e02527e978c7bf15ae8e957fd013b16151ee5b54e23a04868f476"
+    "storageHash": "192cf31cbc94e1ecdaa2eba4523142559191e361af717991dfd2efdbf0b059ae"
   },
   "execution": {
     "executionHash": "919d94e4cb42d24ca8703b3e49e165dcd858c88f0c0d63667978cee1a0a44947",

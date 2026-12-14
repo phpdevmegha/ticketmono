@@ -18,7 +18,7 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'d88c8f97d38e02527e978c7bf15ae8e957fd013b16151ee5b54e23a04868f476'>;
+  StorageHashBase<'192cf31cbc94e1ecdaa2eba4523142559191e361af717991dfd2efdbf0b059ae'>;
 export type ExecutionHash =
   ExecutionHashBase<'919d94e4cb42d24ca8703b3e49e165dcd858c88f0c0d63667978cee1a0a44947'>;
 export type ProfileHash =
@@ -344,6 +344,21 @@ export type StorageColumnInputTypes = ColumnTypesFromStorage<
 >;
 
 export namespace Models {
+  export type public_Attachment = {
+    createdAt: FieldOutputTypes['public']['Attachment']['createdAt'];
+    id: FieldOutputTypes['public']['Attachment']['id'];
+    messageId: FieldOutputTypes['public']['Attachment']['messageId'];
+    mimeType: FieldOutputTypes['public']['Attachment']['mimeType'];
+    originalName: FieldOutputTypes['public']['Attachment']['originalName'];
+    sizeBytes: FieldOutputTypes['public']['Attachment']['sizeBytes'];
+    storedName: FieldOutputTypes['public']['Attachment']['storedName'];
+    ticketId: FieldOutputTypes['public']['Attachment']['ticketId'];
+    uploadedById: FieldOutputTypes['public']['Attachment']['uploadedById'];
+    message: public_TicketMessage | null;
+    ticket: public_Ticket;
+    uploadedBy: public_User;
+    readonly [RelationKeys]?: 'message' | 'ticket' | 'uploadedBy';
+  };
   export type public_Ticket = {
     assigneeId: FieldOutputTypes['public']['Ticket']['assigneeId'];
     createdAt: FieldOutputTypes['public']['Ticket']['createdAt'];
@@ -355,10 +370,11 @@ export namespace Models {
     subject: FieldOutputTypes['public']['Ticket']['subject'];
     updatedAt: FieldOutputTypes['public']['Ticket']['updatedAt'];
     assignee: public_User | null;
+    attachments: public_Attachment[];
     createdBy: public_User;
     history: public_TicketHistory[];
     messages: public_TicketMessage[];
-    readonly [RelationKeys]?: 'assignee' | 'createdBy' | 'history' | 'messages';
+    readonly [RelationKeys]?: 'assignee' | 'attachments' | 'createdBy' | 'history' | 'messages';
   };
   export type public_TicketHistory = {
     action: FieldOutputTypes['public']['TicketHistory']['action'];
@@ -379,9 +395,10 @@ export namespace Models {
     id: FieldOutputTypes['public']['TicketMessage']['id'];
     isInternal: FieldOutputTypes['public']['TicketMessage']['isInternal'];
     ticketId: FieldOutputTypes['public']['TicketMessage']['ticketId'];
+    attachments: public_Attachment[];
     author: public_User;
     ticket: public_Ticket;
-    readonly [RelationKeys]?: 'author' | 'ticket';
+    readonly [RelationKeys]?: 'attachments' | 'author' | 'ticket';
   };
   export type public_User = {
     createdAt: FieldOutputTypes['public']['User']['createdAt'];
@@ -390,16 +407,19 @@ export namespace Models {
     name: FieldOutputTypes['public']['User']['name'];
     passwordHash: FieldOutputTypes['public']['User']['passwordHash'];
     role: FieldOutputTypes['public']['User']['role'];
+    attachments: public_Attachment[];
     history: public_TicketHistory[];
     messages: public_TicketMessage[];
     ticketsAssigned: public_Ticket[];
     ticketsCreated: public_Ticket[];
-    readonly [RelationKeys]?: 'history' | 'messages' | 'ticketsAssigned' | 'ticketsCreated';
+    readonly [RelationKeys]?:
+      'attachments' | 'history' | 'messages' | 'ticketsAssigned' | 'ticketsCreated';
   };
 }
 
 export declare const models: {
   public: {
+    Attachment: Models.public_Attachment;
     Ticket: Models.public_Ticket;
     TicketHistory: Models.public_TicketHistory;
     TicketMessage: Models.public_TicketMessage;
@@ -425,6 +445,130 @@ type ContractBase = Omit<
         readonly kind: 'postgres-schema';
         readonly entries: {
           readonly table: {
+            readonly attachments: {
+              columns: {
+                readonly created_at: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'autoincrement()';
+                  };
+                  readonly many: false;
+                };
+                readonly message_id: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly mime_type: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly original_name: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly size_bytes: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly stored_name: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly ticket_id: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly uploaded_by_id: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [{ readonly columns: readonly ['stored_name'] }];
+              indexes: readonly [
+                {
+                  readonly name: 'attachments_message_id_idx_8a7ff1ba';
+                  readonly prefix: 'attachments_message_id_idx';
+                  readonly columns: readonly ['message_id'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'attachments_ticket_id_idx_837c90f6';
+                  readonly prefix: 'attachments_ticket_id_idx';
+                  readonly columns: readonly ['ticket_id'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'attachments_uploaded_by_id_idx_3b353c4a';
+                  readonly prefix: 'attachments_uploaded_by_id_idx';
+                  readonly columns: readonly ['uploaded_by_id'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'attachments';
+                    readonly columns: readonly ['message_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'ticket_messages';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'attachments';
+                    readonly columns: readonly ['ticket_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'tickets';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'attachments';
+                    readonly columns: readonly ['uploaded_by_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'users';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
             readonly ticket_history: {
               columns: {
                 readonly action: {
@@ -803,6 +947,10 @@ type ContractBase = Omit<
   readonly target: 'postgres';
   readonly targetFamily: 'sql';
   readonly roots: {
+    readonly attachments: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'Attachment';
+    };
     readonly ticket_history: {
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'TicketHistory';
@@ -818,6 +966,100 @@ type ContractBase = Omit<
     readonly namespaces: {
       readonly public: {
         readonly models: {
+          readonly Attachment: {
+            readonly fields: {
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly messageId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly mimeType: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly originalName: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly sizeBytes: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly storedName: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly ticketId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly uploadedById: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+            };
+            readonly relations: {
+              readonly message: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'TicketMessage';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ['messageId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly ticket: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Ticket';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['ticketId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly uploadedBy: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['uploadedById'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'attachments';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly createdAt: { readonly column: 'created_at' };
+                readonly id: { readonly column: 'id' };
+                readonly messageId: { readonly column: 'message_id' };
+                readonly mimeType: { readonly column: 'mime_type' };
+                readonly originalName: { readonly column: 'original_name' };
+                readonly sizeBytes: { readonly column: 'size_bytes' };
+                readonly storedName: { readonly column: 'stored_name' };
+                readonly ticketId: { readonly column: 'ticket_id' };
+                readonly uploadedById: { readonly column: 'uploaded_by_id' };
+              };
+            };
+          };
           readonly Ticket: {
             readonly fields: {
               readonly assigneeId: {
@@ -873,6 +1115,17 @@ type ContractBase = Omit<
                 readonly on: {
                   readonly localFields: readonly ['assigneeId'];
                   readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly attachments: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Attachment';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['ticketId'];
                 };
               };
               readonly createdBy: {
@@ -1027,6 +1280,17 @@ type ContractBase = Omit<
               };
             };
             readonly relations: {
+              readonly attachments: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Attachment';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['messageId'];
+                };
+              };
               readonly author: {
                 readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
                 readonly cardinality: 'N:1';
@@ -1094,6 +1358,17 @@ type ContractBase = Omit<
               };
             };
             readonly relations: {
+              readonly attachments: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Attachment';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['uploadedById'];
+                };
+              };
               readonly history: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;

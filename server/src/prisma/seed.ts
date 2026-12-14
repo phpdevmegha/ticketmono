@@ -17,7 +17,7 @@ async function upsertUser(name: string, email: string, role: Role, passwordHash:
 }
 
 async function main() {
-  // Demo password for local development only.
+  // Demo password for local development only. 
   const passwordHash = await bcrypt.hash('Password@123', 10);
 
   await upsertUser('Demo Client', 'client@ticketmono.dev', 'CLIENT', passwordHash);
@@ -25,7 +25,7 @@ async function main() {
   await upsertUser('Second Support', 'support2@ticketmono.dev', 'SUPPORT', passwordHash);
 
   console.log('Seeded users (idempotent)');
-}
+}   
 
 main()
   .catch((e) => {

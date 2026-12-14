@@ -8,6 +8,7 @@ import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
 import { HistoryModule } from './modules/history/history.module.js';
 import { MessagesModule } from './modules/messages/messages.module.js';
+import { AttachmentsModule } from './modules/attachments/attachments.module.js';
 
 @Module({
   imports: [
@@ -18,6 +19,7 @@ import { MessagesModule } from './modules/messages/messages.module.js';
     HistoryModule,
     TicketsModule,
     MessagesModule,
+    AttachmentsModule,
   ],
   controllers: [AppController],
   providers: [AppService],

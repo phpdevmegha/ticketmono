@@ -1,0 +1,162 @@
+[
+  {
+    "id": "column.public.attachments.message_id",
+    "label": "Add column \"message_id\" to \"attachments\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "message_id",
+        "table": "attachments"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"message_id\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "attachments",
+          "message_id"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"message_id\" on \"attachments\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"message_id\"",
+        "sql": "ALTER TABLE \"public\".\"attachments\" ADD COLUMN \"message_id\" int4"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"message_id\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "attachments",
+          "message_id"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"message_id\" on \"attachments\""
+        }
+      },
+      {
+        "description": "verify column \"message_id\" has type \"integer\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "attachments",
+          "message_id",
+          "integer"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.attachments.attachments_message_id_idx_8a7ff1ba",
+    "label": "Create index \"attachments_message_id_idx_8a7ff1ba\" on \"attachments\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "attachments_message_id_idx_8a7ff1ba",
+        "table": "attachments"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"attachments_message_id_idx_8a7ff1ba\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"attachments_message_id_idx_8a7ff1ba\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"attachments_message_id_idx_8a7ff1ba\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"attachments_message_id_idx_8a7ff1ba\"",
+        "sql": "CREATE INDEX \"attachments_message_id_idx_8a7ff1ba\" ON \"public\".\"attachments\" (\"message_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"attachments_message_id_idx_8a7ff1ba\" exists on \"attachments\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"attachments_message_id_idx_8a7ff1ba\"",
+          "i",
+          "I",
+          "\"public\".\"attachments\"",
+          "btree",
+          "[\"message_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.attachments.attachments_message_id_fkey",
+    "label": "Add foreign key \"attachments_message_id_fkey\" on \"attachments\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "attachments_message_id_fkey",
+        "table": "attachments"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"attachments_message_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "attachments_message_id_fkey",
+          "public",
+          "\"public\".\"attachments\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"attachments_message_id_fkey\" on \"attachments\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"attachments_message_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"attachments\"\nADD CONSTRAINT \"attachments_message_id_fkey\"\nFOREIGN KEY (\"message_id\")\nREFERENCES \"public\".\"ticket_messages\" (\"id\")\nON DELETE SET NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"attachments_message_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "attachments_message_id_fkey",
+          "public",
+          "\"public\".\"attachments\"",
+          "f",
+          "[\"message_id\"]",
+          "\"public\".\"ticket_messages\"",
+          "[\"id\"]",
+          "n",
+          "a"
+        ]
+      }
+    ]
+  }
+]
