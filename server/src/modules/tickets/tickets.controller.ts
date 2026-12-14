@@ -1,8 +1,9 @@
-import { Body, Controller, Get, Param, ParseIntPipe, Patch, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Param, ParseIntPipe, Patch, Post, Query, UseGuards } from '@nestjs/common';
 import { TicketsService } from '../tickets/tickets.service.js';
 import { CreateTicketDto } from '../tickets/dto/create-ticket.dto.js';
 import { ChangeStatusDto } from '../tickets/dto/change-status.dto.js';
 import { AssignTicketDto } from '../tickets/dto/assign-ticket.dto.js';
+import { ListTicketsQueryDto } from '../tickets/dto/list-tickets.query.dto.js';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard.js';
 import { RolesGuard } from '../../common/guards/roles.guard.js';
 import { CurrentUser } from '../../common/decorators/current-user.decorator.js';
@@ -20,8 +21,8 @@ export class TicketsController {
   }
 
   @Get()
-  list(@CurrentUser() user: AuthUser) {
-    return this.tickets.list(user);
+  list(@CurrentUser() user: AuthUser, @Query() query: ListTicketsQueryDto) {
+    return this.tickets.list(user, query);
   }
 
   @Get(':id')

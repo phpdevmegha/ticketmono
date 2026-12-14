@@ -20,6 +20,13 @@ export type Ticket = {
   };
 };
 
+export type TicketListResponse = {
+  items: Ticket[];
+  total: number;
+  page: number;
+  pageSize: number;
+};
+
 export type Message = {
   id: number;
   body: string;

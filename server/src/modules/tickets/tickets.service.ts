@@ -4,10 +4,13 @@ import type { AuthUser } from '../../common/decorators/roles.decorator.js';
 import { CreateTicketDto } from '../tickets/dto/create-ticket.dto.js';
 import { ChangeStatusDto } from '../tickets/dto/change-status.dto.js';
 import { AssignTicketDto } from '../tickets/dto/assign-ticket.dto.js';
+import { ListTicketsQueryDto } from '../tickets/dto/list-tickets.query.dto.js';
 import { HistoryService } from '../../modules/history/history.service.js';
 import { ALLOWED_TRANSITIONS, StatusName } from './statuses.js';
 import { UsersService } from '../../modules/users/users.service.js';
 import { ticketPolicy } from './ticket.policy.js';
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 @Injectable()
 export class TicketsService {
@@ -39,20 +42,62 @@ export class TicketsService {
     });
   }
 
-  async list(user: AuthUser) {
+  async list(user: AuthUser, query: ListTicketsQueryDto) {
+    const page = query.page ?? 1;
+    const pageSize = query.pageSize ?? 10;
+
+    let q = this.tickets as any;
+
+    // Base scope first: clients can only see their own tickets.
     if (user.role === 'CLIENT') {
-      return this.tickets
-        .where({ createdById: user.id })
-        .include('createdBy', (u) => u.select('id', 'name'))
-        .include('assignee', (u) => u.select('id', 'name'))
-        .orderBy((t) => t.createdAt.desc())
-        .all();
+      q = q.where({ createdById: user.id });
     }
-    return this.tickets
-      .include('createdBy', (u) => u.select('id', 'name'))
-      .include('assignee', (u) => u.select('id', 'name'))
-      .orderBy((t) => t.createdAt.desc())
+
+    if (query.status) {
+      q = q.where({ status: query.status });
+    }
+
+    if (query.priority) {
+      q = q.where({ priority: query.priority });
+    }
+
+    if (query.assigneeId) {
+      const assigneeId = this.resolveAssigneeFilter(user, query.assigneeId);
+      q = q.where({ assigneeId });
+    }
+
+    if (query.q && query.q.trim()) {
+      const pattern = `%${this.escapeLike(query.q.trim())}%`;
+      q = q.where((t: any, { fns }: any) =>
+        fns.or(t.subject.ilike(pattern), t.description.ilike(pattern)),
+      );
+    }
+
+    const totalResult = await q.aggregate((t: any) => ({ n: t.count() }));
+    const total = Number(totalResult.n ?? 0);
+
+    const items = await q
+      .include('createdBy', (u: any) => u.select('id', 'name'))
+      .include('assignee', (u: any) => u.select('id', 'name'))
+      .orderBy((t: any) => t.createdAt.desc())
+      .limit(pageSize)
+      .offset((page - 1) * pageSize)
       .all();
+
+    return { items, total, page, pageSize };
+  }
+
+  private resolveAssigneeFilter(user: AuthUser, value: string): string | null {
+    if (value === 'unassigned') return null;
+    if (value === 'me') return user.id;
+    if (!UUID_RE.test(value)) {
+      throw new BadRequestException('assigneeId must be a UUID, "me", or "unassigned"');
+    }
+    return value;
+  }
+
+  private escapeLike(value: string): string {
+    return value.replace(/[\\%_]/g, (m) => `\\${m}`);
   }
 
   // Also used by other modules: throws 404 when this user may not see the ticket.
