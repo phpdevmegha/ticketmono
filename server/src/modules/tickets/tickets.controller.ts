@@ -35,7 +35,6 @@ export class TicketsController {
   }
 
   @Patch(':id/status')
-  @Roles('SUPPORT')
   changeStatus(
     @CurrentUser() user: AuthUser,
     @Param('id', ParseIntPipe) id: number,

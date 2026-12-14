@@ -1,177 +1,155 @@
 # TicketMono
 
-TicketMono is a simple ticketing application built as a single-repo monolithic project with a **NestJS** backend and a **React (Vite)** frontend.
+A ticket management portal built as a **modular monolith** with Node.js (NestJS), React, TypeScript, and PostgreSQL.
 
-## Features
+Clients raise tickets. Support agents triage them, change their status, assign them, and reply. The client can confirm the fix and close their own resolved ticket.
 
-- JWT authentication (login / current user)
-- Role-based access (`CLIENT`, `SUPPORT`)
-- Create and view tickets
-- Ticket status workflow (with transition rules)
-- Assign tickets to support agents
-- Ticket conversation/messages (support can add internal notes)
-- Ticket history/audit trail
+## Stack
 
-## Project Structure
+| Layer | Technology |
+|---|---|
+| Backend | NestJS (Node.js, TypeScript) |
+| Database | PostgreSQL 16 (Docker) |
+| Data access | Prisma ORM 8 (release candidate, contract workflow) |
+| Frontend | React + Vite + TypeScript |
+| Auth | JWT with role guards (`CLIENT`, `SUPPORT`) |
+
+## Project structure
 
 ```text
-.
-├── client/                 # React + Vite frontend
+ticketmono/
+├── docker-compose.yml            # PostgreSQL
+├── server/                       # NestJS API (modular monolith)
 │   └── src/
-│       ├── api.ts          # API client
-│       ├── auth/           # Auth context + route guard
-│       ├── components/     # UI components (status/assign/messages/history)
-│       └── pages/          # Login, ticket list/detail/create pages
-├── server/                 # NestJS backend (modular monolith)
-│   ├── src/
-│   │   ├── modules/
-│   │   │   ├── auth/       # Login / JWT / current user
-│   │   │   ├── users/      # Users/agents endpoints
-│   │   │   ├── tickets/    # Tickets, status, assignment, policy
-│   │   │   ├── messages/   # Ticket messages (public/internal)
-│   │   │   └── history/    # Ticket history
-│   │   ├── common/         # Guards, decorators, shared utilities
-│   │   ├── config/         # App config
-│   │   └── prisma/         # Prisma 8 contract, db client, seed
-│   ├── migrations/         # Prisma migration files
-│   └── prisma.config.ts    # Prisma 8 CLI config
-└── docker-compose.yml      # Local PostgreSQL
+│       ├── modules/
+│       │   ├── auth/             # Login and JWT
+│       │   ├── users/            # Users and support-agent list
+│       │   ├── tickets/          # Tickets, status workflow, assignment, policy
+│       │   ├── messages/         # Conversation thread and internal notes
+│       │   └── history/          # Audit trail
+│       ├── common/               # Guards and decorators
+│       ├── config/               # App config
+│       ├── prisma/               # Contract, database client, seed
+│       ├── app.module.ts
+│       └── main.ts
+└── client/                       # React app
+    └── src/
+        ├── api.ts
+        ├── auth/
+        ├── components/
+        └── pages/
 ```
 
-## Tech Stack
+One backend and one database. Feature code is organized by module. Permission rules live in `server/src/modules/tickets/ticket.policy.ts`.
 
-- **Frontend:** React, TypeScript, Vite, React Router
-- **Backend:** NestJS, TypeScript
-- **Database:** PostgreSQL
-- **ORM:** Prisma 8 (contract-based workflow)
+## Getting started
 
-## Prerequisites
+Requirements: Node.js 20+ (Node 22 recommended) and Docker.
 
-- Node.js (v22+ recommended)
-- npm
-- Docker + Docker Compose
-
-## 1. Start the Database
-
-From the project root:
+### 1. Database
 
 ```bash
 docker compose up -d
 ```
 
-This starts PostgreSQL on `localhost:5434`:
+Starts PostgreSQL on `localhost:5434` (`ticketmono_db` / `ticketmono` / `ticketmono`).
 
-- DB: `ticketmono_db`
-- User: `ticketmono`
-- Password: `ticketmono`
+### 2. Backend
 
-## 2. Backend Setup (`server/`)
+Create `server/.env`:
+
+```dotenv
+DATABASE_URL="postgresql://ticketmono:ticketmono@localhost:5434/ticketmono_db"
+JWT_SECRET="<output of: openssl rand -hex 32>"
+JWT_EXPIRES_IN_SECONDS=3600
+```
+
+Then run:
 
 ```bash
 cd server
 npm install
-```
-
-Create `server/.env` (or copy from `.env.example`) and set:
-
-```env
-DATABASE_URL="postgresql://ticketmono:ticketmono@localhost:5434/ticketmono_db"
-JWT_SECRET="change-me"
-PORT=3000
-```
-
-### Prisma (Prisma 8 workflow)
-
-This project uses the Prisma 8 contract workflow (not `prisma migrate dev`).
-
-```bash
-# generate contract artifacts (if needed)
 npx prisma contract emit
-
-# apply migrations
 npx prisma db migrate
-```
-
-### Seed demo users
-
-```bash
 npx -y tsx src/prisma/seed.ts
+npm run start:dev          # http://localhost:3000
 ```
 
-Demo accounts:
+> Use the Prisma 8 contract workflow. Do not use `prisma migrate dev`.
 
-- Client: `client@ticketmono.dev` / `Password@123`
-- Support: `support@ticketmono.dev` / `Password@123`
+### 3. Frontend
 
-### Run the backend
+Create `client/.env` (optional, defaults to `http://localhost:3000`):
 
-```bash
-npm run start:dev
+```dotenv
+VITE_API_URL=http://localhost:3000
 ```
 
-Backend runs on `http://localhost:3000` (CORS allows `http://localhost:5173`).
-
-## 3. Frontend Setup (`client/`)
+In a second terminal:
 
 ```bash
 cd client
 npm install
-npm run dev
+npm run dev                # http://localhost:5173
 ```
 
-Frontend runs on `http://localhost:5173`.
+## Demo accounts
 
-## API Overview
+Created by the seed script. All use the password `Password@123` (development only).
 
-### Auth
-- `POST /auth/login` — login and receive JWT
-- `GET /auth/me` — current authenticated user
-- `GET /auth/support-only` — support-only test route
+| Email | Role |
+|---|---|
+| client@ticketmono.dev | CLIENT |
+| support@ticketmono.dev | SUPPORT |
+| support2@ticketmono.dev | SUPPORT |
 
-### Users
-- `GET /users/agents` — list support agents (support only)
+The seed is idempotent (safe to run again).
 
-### Tickets
-- `POST /tickets` — create a ticket
-- `GET /tickets` — list tickets (role-aware)
-- `GET /tickets/:id` — get ticket details
-- `GET /tickets/:id/history` — ticket history
-- `PATCH /tickets/:id/status` — change ticket status (support, with transition rules)
-- `PATCH /tickets/:id/assignee` — assign/unassign ticket (support)
+## Workflow and rules
 
-### Messages
-- `GET /tickets/:ticketId/messages` — list ticket messages
-- `POST /tickets/:ticketId/messages` — add a message (support may mark as internal)
+Statuses: `OPEN`, `IN_PROGRESS`, `PENDING`, `RESOLVED`, `CLOSED`.
 
-## Enums / Values
+| From | Can move to |
+|---|---|
+| OPEN | IN_PROGRESS |
+| IN_PROGRESS | PENDING, RESOLVED |
+| PENDING | IN_PROGRESS, RESOLVED |
+| RESOLVED | CLOSED, IN_PROGRESS |
+| CLOSED | IN_PROGRESS |
 
-Use uppercase enum values:
+- A client sees only their own tickets. Support sees all tickets.
+- Support changes status per the workflow. A client may close or reopen their own `RESOLVED` ticket.
+- Support cannot change the status of, or assign, a ticket they created.
+- A ticket can only be assigned to a support user, and not to the person who created it.
+- Internal notes are visible to support only.
+- No new messages can be added to a `CLOSED` ticket.
+- Status/assignment/history changes are recorded in the same database transaction.
 
-- **Roles:** `CLIENT`, `SUPPORT`
-- **Priority:** `LOW`, `MEDIUM`, `HIGH`, `CRITICAL`
-- **Status:** `OPEN`, `IN_PROGRESS`, `PENDING`, `RESOLVED`, `CLOSED`
+## API
 
-## Useful Commands
+| Method | Path | Who |
+|---|---|---|
+| POST | /auth/login | anyone |
+| GET | /auth/me | logged in |
+| GET | /tickets | logged in (role-aware) |
+| POST | /tickets | logged in |
+| GET | /tickets/:id | owner or support |
+| PATCH | /tickets/:id/status | per policy |
+| PATCH | /tickets/:id/assignee | support |
+| GET | /tickets/:id/history | owner or support |
+| GET | /tickets/:ticketId/messages | owner or support |
+| POST | /tickets/:ticketId/messages | owner or support |
+| GET | /users/agents | support |
 
-### Server (`server/`)
+Send the token as `Authorization: Bearer <token>`.
 
-```bash
-npm run start:dev    # run backend in watch mode
-npm run build        # build backend
-npx prisma contract emit
-npx prisma db migrate
-npx -y tsx src/prisma/seed.ts
-```
+## Troubleshooting
 
-### Client (`client/`)
-
-```bash
-npm run dev          # start Vite dev server
-npm run build        # production build
-```
-
-## Notes
-
-- This project uses **Prisma 8**. Do not use Prisma 7 commands like `prisma migrate dev`.
-- The server is ESM (`"type": "module"`) and uses `nodenext` module resolution; local TS scripts (like the seed) should be run with `tsx`.
-- If you change backend config (e.g. `tsconfig`/`package.json`) while watch mode is running, restart `npm run start:dev`.
+| Problem | Fix |
+|---|---|
+| "Failed to fetch" on login | The API or the database is not running. Start Docker, then the server. |
+| Port 5434 already in use | Change the host port in `docker-compose.yml` and in `DATABASE_URL`. |
+| CORS error in the browser | Open the app at `http://localhost:5173` (allowed in `server/src/main.ts`). |
+| Prisma connection or authentication error | Make sure `DATABASE_URL` matches `docker-compose.yml`. |
+| Login returns 401 for demo users | Run the seed command again. |
+| Seed fails with module/import errors | Run it with `npx -y tsx src/prisma/seed.ts` (not `ts-node`). |
