@@ -3,6 +3,7 @@ import { PrismaService } from '../../prisma/prisma.service.js';
 import { TicketsService } from '../tickets/tickets.service.js';
 import type { AuthUser } from '../../common/decorators/roles.decorator.js';
 import { CreateMessageDto } from './dto/create-message.dto.js';
+import { countsAsFirstResponse } from '../sla/sla.policy.js';
 
 @Injectable()
 export class MessagesService {
@@ -43,11 +44,22 @@ export class MessagesService {
       throw new ForbiddenException('Only support can add internal notes');
     }
 
-    return this.messages.create({
-      ticketId,
-      authorId: user.id,
-      body: dto.body,
-      isInternal: dto.isInternal ?? false,
+    const isInternal = dto.isInternal ?? false;
+
+    return this.prisma.db.transaction(async (tx) => {
+      const message = await tx.orm.public.TicketMessage.create({
+        ticketId,
+        authorId: user.id,
+        body: dto.body,
+        isInternal,
+      });
+
+      // The first public reply from support stops the response timer.
+      if (countsAsFirstResponse(user, ticket, isInternal)) {
+        await tx.orm.public.Ticket.where({ id: ticketId }).update({ firstResponseAt: new Date() });
+      }
+
+      return message;
     });
   }
 }

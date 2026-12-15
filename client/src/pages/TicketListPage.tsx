@@ -5,6 +5,8 @@ import { api } from '../api';
 import type { Ticket, TicketListResponse } from '../api';
 import { useAuth } from '../auth/AuthContext';
 import { formatDate, label, ticketCode } from '../format';
+import { SlaFlagPill } from '../components/SlaBadge';
+import { worstFlag } from '../sla';
 
 const STATUSES = ['', 'OPEN', 'IN_PROGRESS', 'PENDING', 'RESOLVED', 'CLOSED'] as const;
 const PRIORITIES = ['', 'LOW', 'MEDIUM', 'HIGH', 'CRITICAL'] as const;
@@ -132,6 +134,7 @@ export default function TicketListPage() {
               <tr>
                 <th>ID</th><th>Subject</th><th>Priority</th><th>Status</th>
                 {user?.role === 'SUPPORT' && <th>Assigned to</th>}
+                {user?.role === 'SUPPORT' && <th>SLA</th>}
                 {user?.role === 'SUPPORT' && <th>Created by</th>}
                 <th>Created</th>
               </tr>
@@ -144,6 +147,9 @@ export default function TicketListPage() {
                   <td>{label(t.priority)}</td>
                   <td>{label(t.status)}</td>
                   {user?.role === 'SUPPORT' && <td>{t.assignee?.name ?? 'Unassigned'}</td>}
+                  {user?.role === 'SUPPORT' && (
+                    <td>{t.sla ? <SlaFlagPill flag={worstFlag(t.sla)} /> : <span className="muted">No SLA</span>}</td>
+                  )}
                   {user?.role === 'SUPPORT' && <td>{t.createdBy?.name}</td>}
                   <td>{formatDate(t.createdAt)}</td>
                 </tr>

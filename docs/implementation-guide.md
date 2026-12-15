@@ -493,3 +493,82 @@ npm run dev
 
 ---
 
+## 9. Day 3 Implementation (SLA Timers & Notifications)
+
+### Hour 1 — SLA policy + due dates on ticket creation (implemented)
+
+**Goal:** define SLA rules in code and store due timestamps when a ticket is created.
+
+#### What was added
+- `server/src/modules/sla/sla.policy.ts`
+  - SLA hours by priority (`SLA_HOURS`)
+  - `dueTimes(priority, createdAt)` returns:
+    - `responseDueAt`
+    - `resolutionDueAt`
+
+#### SLA rules (hours)
+| Priority | First response | Resolution |
+|---|---:|---:|
+| CRITICAL | 4 | 24 |
+| HIGH | 24 | 96 |
+| MEDIUM | 48 | 120 |
+| LOW | 72 | 168 |
+
+#### Schema / migration (Prisma 8 contract workflow)
+Added nullable SLA columns to `Ticket` (`server/src/prisma/contract.prisma`):
+- `responseDueAt DateTime?`
+- `resolutionDueAt DateTime?`
+- `firstResponseAt DateTime?`
+- `resolvedAt DateTime?`
+
+Migration created/applied:
+- `server/migrations/app/20261215T0635_add_sla_columns/`
+
+Workflow used:
+```bash
+npx prisma contract emit
+npx prisma migration plan
+npx prisma db migrate
+```
+
+#### Ticket creation change
+`server/src/modules/tickets/tickets.service.ts` (`create()`):
+- sets `createdAt` explicitly
+- computes due dates via `dueTimes(priority, createdAt)`
+- stores `responseDueAt` and `resolutionDueAt` in the same transaction that creates the ticket and history record
+
+This keeps ticket creation + history consistent and makes due times match the ticket creation time exactly.
+
+#### Client changes (basic display)
+- `client/src/api.ts`: ticket type includes SLA timestamp fields.
+- `client/src/pages/TicketDetailPage.tsx`: displays response/resolution due times when present.
+
+#### Notes
+- Columns are nullable so existing tickets remain valid (`No SLA` can be shown later).
+- `firstResponseAt` and `resolvedAt` are added now for next phases (not fully used yet).
+- SLA flag calculation (On Track / At Risk / Breached / Met) is the next step (compute on read, do not store flag).
+
+### Hour 2-6 (planned / next)
+- Hour 2: compute SLA status on read and show badges
+- Hour 3: notifications table + transactional event notifications
+- Hour 4: bell UI + unread/read polling
+- Hour 5: cron scheduler for SLA at-risk/breached alerts (deduped)
+- Hour 6: wrap-up docs/Postman/tests
+
+---
+
+## 10. Current Status / Next Steps
+
+### Current status
+- Day 1 core workflow implemented (auth, tickets, status workflow, assignment, messages, history).
+- Day 2 filters/search/pagination implemented.
+- Day 2 attachments implemented (ticket-level + message-linked).
+- Day 3 Hour 1 implemented (SLA due dates on ticket creation + schema/migration + basic due-date display).
+
+### Next steps
+- Implement SLA status calculation (`On Track / At Risk / Breached / Met`) as a pure function and return it from ticket APIs.
+- Set `firstResponseAt` on first qualifying public support reply.
+- Set/clear `resolvedAt` on resolve/reopen transitions.
+- Add notifications (transactional) and bell UI.
+- Add scheduled SLA alerts with dedupe keys.
+- Add automatic assignment (remaining Day 2 item, optional if deprioritized).

@@ -9,6 +9,7 @@ import StatusControl from '../components/StatusControl';
 import AssignControl from '../components/AssignControl';
 import MessageThread from '../components/MessageThread';
 import HistoryList from '../components/HistoryList';
+import SlaBadge from '../components/SlaBadge';
 
 export default function TicketDetailPage() {
   const { id } = useParams();
@@ -87,12 +88,13 @@ export default function TicketDetailPage() {
       <p className="muted">
         Created by {ticket.createdBy?.name} on {formatDate(ticket.createdAt)}
         {' '}&middot; Assigned to {ticket.assignee?.name ?? 'nobody yet'}
-        {ticket.resolutionDueAt && (
-        <p className="muted">
-          Response due {formatDate(ticket.responseDueAt!)} &middot; Resolution due {formatDate(ticket.resolutionDueAt)}
-        </p>
-      )}
       </p>
+      {ticket.sla && (
+        <div className="inline">
+          <SlaBadge title="First response" timer={ticket.sla.response} />
+          <SlaBadge title="Resolution" timer={ticket.sla.resolution} />
+        </div>
+      )}
       <StatusControl ticket={ticket} onChanged={refresh} />
       <AssignControl ticket={ticket} onChanged={refresh} />
       <p style={{ whiteSpace: 'pre-wrap' }}>{ticket.description}</p>

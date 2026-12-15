@@ -27,3 +27,11 @@ button.secondary { background: #e2e8f0; color: #0f172a; }
 .file { display: flex; gap: 8px; align-items: center; margin-top: 6px; font-size: 14px; }
 .file.removed { color: #667085; }
 button.link { background: none; color: #1d4ed8; padding: 0; text-decoration: underline; }
+
+
+.sla { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 12px; font-weight: 600; }
+.sla.on_track { background: #dcfae6; color: #067647; }
+.sla.at_risk { background: #fef0c7; color: #b54708; }
+.sla.breached { background: #fee4e2; color: #b42318; }
+.sla.met { background: #e0e7ff; color: #1d4ed8; }
+.sla-item { margin-right: 16px; font-size: 14px; }

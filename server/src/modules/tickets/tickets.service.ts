@@ -10,6 +10,8 @@ import { ALLOWED_TRANSITIONS, StatusName } from './statuses.js';
 import { UsersService } from '../../modules/users/users.service.js';
 import { ticketPolicy } from './ticket.policy.js';
 import { dueTimes } from '../sla/sla.policy.js';
+import { slaFor } from '../sla/sla.policy.js';
+import type { SlaTicket } from '../sla/sla.policy.js';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -23,6 +25,14 @@ export class TicketsService {
 
   private get tickets() {
     return this.prisma.db.orm.public.Ticket;
+  }
+  private static readonly SLA_FIELDS = ['responseDueAt', 'resolutionDueAt', 'firstResponseAt', 'resolvedAt'] as const;
+  private view<T extends SlaTicket>(user: AuthUser, ticket: T) {
+    if (user.role === 'SUPPORT') return { ...ticket, sla: slaFor(ticket) };
+
+    const visible: Record<string, unknown> = { ...ticket };
+    for (const field of TicketsService.SLA_FIELDS) delete visible[field];
+    return { ...visible, sla: null };
   }
 
   create(user: AuthUser, dto: CreateTicketDto) {
@@ -43,7 +53,7 @@ export class TicketsService {
         action: 'created',
         toValue: 'OPEN',
       });
-      return ticket;
+      return this.view(user, ticket);
     });
   }
 
@@ -89,7 +99,12 @@ export class TicketsService {
       .offset((page - 1) * pageSize)
       .all();
 
-    return { items, total, page, pageSize };
+    return {
+      items: items.map((item: SlaTicket) => this.view(user, item)),
+      total,
+      page,
+      pageSize,
+    };
   }
 
   private resolveAssigneeFilter(user: AuthUser, value: string): string | null {
@@ -121,7 +136,7 @@ export class TicketsService {
 
   async getDetail(user: AuthUser, id: number) {
     const ticket = await this.findOne(user, id);
-    return { ...ticket, permissions: ticketPolicy.permissions(user, ticket) };
+    return { ...this.view(user, ticket), permissions: ticketPolicy.permissions(user, ticket) };
   }
 
   async changeStatus(user: AuthUser, id: number, dto: ChangeStatusDto) {
@@ -142,8 +157,17 @@ export class TicketsService {
       throw new BadRequestException(`Cannot move a ticket from ${from} to ${to}`);
     }
 
+    const toKey = String(to).toUpperCase();
+    const fromKey = String(from).toUpperCase();
+    const patch =
+      toKey === 'RESOLVED'
+        ? { status: to, resolvedAt: new Date() }
+        : toKey === 'IN_PROGRESS' && (fromKey === 'RESOLVED' || fromKey === 'CLOSED')
+          ? { status: to, resolvedAt: null }
+          : { status: to };
     return this.prisma.db.transaction(async (tx) => {
-      const updated = await tx.orm.public.Ticket.where({ id }).update({ status: to });
+      const updated = await tx.orm.public.Ticket.where({ id }).update(patch);
+      if (!updated) throw new NotFoundException('Ticket not found');
       await this.historyService.record(tx, {
         ticketId: id,
         actorId: user.id,
@@ -151,7 +175,7 @@ export class TicketsService {
         fromValue: from,
         toValue: to,
       });
-      return updated;
+      return this.view(user, updated);
     });
   }
 
@@ -181,6 +205,7 @@ export class TicketsService {
 
     return this.prisma.db.transaction(async (tx) => {
       const updated = await tx.orm.public.Ticket.where({ id }).update({ assigneeId });
+      if (!updated) throw new NotFoundException('Ticket not found');
       await this.historyService.record(tx, {
         ticketId: id,
         actorId: user.id,
@@ -188,7 +213,7 @@ export class TicketsService {
         fromValue: ticket.assignee?.name ?? null,
         toValue: newName,
       });
-      return updated;
+      return this.view(user, updated);
     });
   }
 
@@ -196,4 +221,5 @@ export class TicketsService {
     await this.findOne(user, id); // access check first
     return this.historyService.listForTicket(id);
   }
+  
 }

@@ -18,10 +18,7 @@ export type Ticket = {
     canAssign: boolean;
     canAddInternalNote: boolean;
   };
-  responseDueAt?: string | null;
-  resolutionDueAt?: string | null;
-  firstResponseAt?: string | null;
-  resolvedAt?: string | null;
+  sla?: SlaInfo | null;
 };
 
 export type TicketListResponse = {
@@ -59,6 +56,10 @@ export type Attachment = {
   createdAt: string;
   uploadedBy?: { id: string; name: string };
 };
+
+export type SlaFlag = 'ON_TRACK' | 'AT_RISK' | 'BREACHED' | 'MET';
+export type TimerInfo = { flag: SlaFlag; dueAt: string; completedAt: string | null };
+export type SlaInfo = { response: TimerInfo; resolution: TimerInfo };
 
 export async function api<T>(path: string, options: RequestInit = {}): Promise<T> {
   const token = localStorage.getItem('token');
