@@ -87,7 +87,6 @@ export class AttachmentsService {
         sizeBytes: file.size,
       });
     } catch (err) {
-      // Avoid orphaned files if DB insert fails.
       await unlink(filePath).catch(() => undefined);
       throw err;
     }
@@ -105,10 +104,8 @@ export class AttachmentsService {
     }
 
     const filePath = path.join(UPLOAD_DIR, attachment.storedName);
-    const stream = createReadStream(filePath);
-
     return {
-      stream: new StreamableFile(stream),
+      stream: new StreamableFile(createReadStream(filePath)),
       attachment,
     };
   }

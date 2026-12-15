@@ -24,3 +24,6 @@ th, td { text-align: left; padding: 10px; border-bottom: 1px solid #e3e4e5; font
 .history li { margin: 6px 0; font-size: 14px; }
 
 button.secondary { background: #e2e8f0; color: #0f172a; }
+.file { display: flex; gap: 8px; align-items: center; margin-top: 6px; font-size: 14px; }
+.file.removed { color: #667085; }
+button.link { background: none; color: #1d4ed8; padding: 0; text-decoration: underline; }

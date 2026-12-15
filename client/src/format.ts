@@ -7,3 +7,6 @@ export const label = (value: string) =>
     .join(' ');
 
 export const formatDate = (iso: string) => new Date(iso).toLocaleString();
+
+export const formatSize = (bytes: number) =>
+  bytes < 1024 ? `${bytes} B` : bytes < 1048576 ? `${(bytes / 1024).toFixed(1)} KB` : `${(bytes / 1048576).toFixed(1)} MB`;

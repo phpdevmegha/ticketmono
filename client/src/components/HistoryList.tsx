@@ -11,6 +11,8 @@ function describe(h: HistoryEntry) {
   if (h.action === 'assigned') {
     return h.toValue ? `assigned the ticket to ${h.toValue}` : `removed the assignee (${h.fromValue})`;
   }
+  if (h.action === 'attachment_added') return `attached ${h.toValue}`;
+  if (h.action === 'attachment_removed') return `removed the attachment ${h.fromValue}`;
   return h.action;
 }
 

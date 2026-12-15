@@ -7,3 +7,9 @@ uploads/
 *.log
 .DS_Store
 .vscode/
+
+# Agent skill folders
+.agents/
+.claude/
+.cursor/
+.devin/

@@ -55,16 +55,15 @@ export type Attachment = {
   createdAt: string;
   uploadedBy?: { id: string; name: string };
 };
-export async function api<T>(path: string, options: Omit<RequestInit, 'headers'> = {}): Promise<T> {
-  const token = localStorage.getItem('token');
-  const res = await fetch(`${API}${path}`, {
-    ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
-  });
 
+export async function api<T>(path: string, options: RequestInit = {}): Promise<T> {
+  const token = localStorage.getItem('token');
+  const isForm = options.body instanceof FormData;
+  const headers = new Headers(options.headers ?? {});
+  if (!isForm && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
+  if (token) headers.set('Authorization', `Bearer ${token}`);
+
+  const res = await fetch(`${API}${path}`, { ...options, headers });
   const data = await res.json().catch(() => null);
 
   if (!res.ok) {
@@ -99,37 +98,23 @@ export async function uploadFile<T>(path: string, file: File, messageId?: number
 }
 
 export async function deleteAttachment(path: string): Promise<void> {
-  const token = localStorage.getItem('token');
-  const res = await fetch(`${API}${path}`, {
-    method: 'DELETE',
-    headers: {
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
-  });
-  const data = await res.json().catch(() => null);
-  if (!res.ok) {
-    const message = Array.isArray(data?.message) ? data.message.join(', ') : data?.message;
-    throw new Error(message ?? 'Delete failed');
-  }
+  await api(path, { method: 'DELETE' });
 }
 
-export async function downloadFile(path: string, filename: string) {
+export async function downloadAttachment(ticketId: number, a: Attachment) {
   const token = localStorage.getItem('token');
-  const res = await fetch(`${API}${path}`, {
-    headers: {
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
+  const res = await fetch(`${API}/tickets/${ticketId}/attachments/${a.id}`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
   });
   if (!res.ok) {
     const data = await res.json().catch(() => null);
     const message = Array.isArray(data?.message) ? data.message.join(', ') : data?.message;
     throw new Error(message ?? 'Download failed');
   }
-  const blob = await res.blob();
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  a.click();
+  const url = URL.createObjectURL(await res.blob());
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = a.originalName;
+  link.click();
   URL.revokeObjectURL(url);
 }

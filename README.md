@@ -4,15 +4,17 @@ A ticket management portal built as a **modular monolith** with Node.js (NestJS)
 
 Clients raise tickets. Support agents triage them, change their status, assign them, and reply. The client can confirm the fix and close their own resolved ticket.
 
-## Stack
+## Features
 
-| Layer | Technology |
-|---|---|
-| Backend | NestJS (Node.js, TypeScript) |
-| Database | PostgreSQL 16 (Docker) |
-| Data access | Prisma ORM 8 (release candidate, contract workflow) |
-| Frontend | React + Vite + TypeScript |
-| Auth | JWT with role guards (`CLIENT`, `SUPPORT`) |
+- JWT authentication (login / current user)
+- Role-based access (`CLIENT`, `SUPPORT`)
+- Create and view tickets
+- Ticket list filters, search, and pagination
+- Ticket status workflow (with transition rules)
+- Assign tickets to support agents
+- Ticket conversation/messages (support can add internal notes)
+- Ticket attachments (upload/download/remove; can be linked to a message)
+- Ticket history/audit trail
 
 ## Project structure
 
@@ -26,6 +28,7 @@ ticketmono/
 │       │   ├── users/            # Users and support-agent list
 │       │   ├── tickets/          # Tickets, status workflow, assignment, policy
 │       │   ├── messages/         # Conversation thread and internal notes
+│       │   ├── attachments/      # Ticket/message attachments (upload/download/remove)
 │       │   └── history/          # Audit trail
 │       ├── common/               # Guards and decorators
 │       ├── config/               # App config
@@ -124,32 +127,69 @@ Statuses: `OPEN`, `IN_PROGRESS`, `PENDING`, `RESOLVED`, `CLOSED`.
 - Internal notes are visible to support only.
 - No new messages can be added to a `CLOSED` ticket.
 - Status/assignment/history changes are recorded in the same database transaction.
+- Attachments are access-controlled by ticket visibility. Files are stored on disk under `server/uploads/` with random names (original names are stored in DB).
+- Attachments can be ticket-level (`messageId = null`) or linked to a message (`messageId` set).
 
 ## API
 
-| Method | Path | Who |
-|---|---|---|
-| POST | /auth/login | anyone |
-| GET | /auth/me | logged in |
-| GET | /tickets | logged in (role-aware) |
-| POST | /tickets | logged in |
-| GET | /tickets/:id | owner or support |
-| PATCH | /tickets/:id/status | per policy |
-| PATCH | /tickets/:id/assignee | support |
-| GET | /tickets/:id/history | owner or support |
-| GET | /tickets/:ticketId/messages | owner or support |
-| POST | /tickets/:ticketId/messages | owner or support |
-| GET | /users/agents | support |
+### Auth
+- `POST /auth/login` — login and receive JWT
+- `GET /auth/me` — current authenticated user
+
+### Users
+- `GET /users/agents` — list support agents (support only)
+
+### Tickets
+- `GET /tickets` — list tickets (role-aware, paginated)
+  - Query params: `status`, `priority`, `assigneeId` (`me`|`unassigned`|UUID), `q`, `page`, `pageSize`
+  - Response: `{ items, total, page, pageSize }`
+- `POST /tickets` — create a ticket
+- `GET /tickets/:id` — get ticket details
+- `GET /tickets/:id/history` — ticket history
+- `PATCH /tickets/:id/status` — change ticket status (per policy)
+- `PATCH /tickets/:id/assignee` — assign/unassign ticket (support)
+
+### Messages
+- `GET /tickets/:ticketId/messages` — list ticket messages
+- `POST /tickets/:ticketId/messages` — add a message (support may mark as internal)
+
+### Attachments
+- `GET /tickets/:ticketId/attachments` — list ticket attachments
+- `POST /tickets/:ticketId/attachments` — upload attachment (multipart form field: `file`, optional `messageId`)
+- `GET /tickets/:ticketId/attachments/:fileId` — download attachment
+- `DELETE /tickets/:ticketId/attachments/:fileId` — remove attachment (uploader or support)
 
 Send the token as `Authorization: Bearer <token>`.
 
-## Troubleshooting
+## Enums / Values
 
-| Problem | Fix |
-|---|---|
-| "Failed to fetch" on login | The API or the database is not running. Start Docker, then the server. |
-| Port 5434 already in use | Change the host port in `docker-compose.yml` and in `DATABASE_URL`. |
-| CORS error in the browser | Open the app at `http://localhost:5173` (allowed in `server/src/main.ts`). |
-| Prisma connection or authentication error | Make sure `DATABASE_URL` matches `docker-compose.yml`. |
-| Login returns 401 for demo users | Run the seed command again. |
-| Seed fails with module/import errors | Run it with `npx -y tsx src/prisma/seed.ts` (not `ts-node`). |
+- **Roles:** `CLIENT`, `SUPPORT`
+- **Priority:** `LOW`, `MEDIUM`, `HIGH`, `CRITICAL`
+- **Status:** `OPEN`, `IN_PROGRESS`, `PENDING`, `RESOLVED`, `CLOSED`
+
+## Useful Commands
+
+### Server (`server/`)
+
+```bash
+npm run start:dev    # run backend in watch mode
+npm run build        # build backend
+npx prisma contract emit
+npx prisma db migrate
+npx -y tsx src/prisma/seed.ts
+```
+
+### Client (`client/`)
+
+```bash
+npm run dev          # start Vite dev server
+npm run build        # production build
+```
+
+## Notes
+
+- This project uses **Prisma 8** contract workflow. Do not use `prisma migrate dev`.
+- The server is ESM (`"type": "module"`) and uses `nodenext` module resolution; local TS scripts (like the seed) should be run with `tsx`.
+- If you change backend config (e.g. `tsconfig`/`package.json`) while watch mode is running, restart `npm run start:dev`.
+- Uploaded files are stored in `server/uploads/` (gitignored). Do not commit uploaded files.
+- Day 2 planned auto-assignment is not implemented yet.

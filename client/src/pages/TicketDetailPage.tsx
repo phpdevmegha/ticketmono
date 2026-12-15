@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { ChangeEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { api, deleteAttachment, downloadFile, uploadFile } from '../api';
+import { api, deleteAttachment, downloadAttachment, uploadFile } from '../api';
 import type { Attachment, Ticket } from '../api';
-import { formatDate, label, ticketCode } from '../format';
+import { useAuth } from '../auth/AuthContext';
+import { formatDate, formatSize, label, ticketCode } from '../format';
 import StatusControl from '../components/StatusControl';
 import AssignControl from '../components/AssignControl';
 import MessageThread from '../components/MessageThread';
@@ -11,6 +12,7 @@ import HistoryList from '../components/HistoryList';
 
 export default function TicketDetailPage() {
   const { id } = useParams();
+  const { user } = useAuth();
   const [ticket, setTicket] = useState<Ticket | null>(null);
   const [attachments, setAttachments] = useState<Attachment[]>([]);
   const [error, setError] = useState('');
@@ -47,13 +49,13 @@ export default function TicketDetailPage() {
 
   async function handleUpload(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
     setUploadError('');
     setUploading(true);
     try {
       await uploadFile(`/tickets/${id}/attachments`, file);
       await loadAttachments();
-      e.target.value = '';
     } catch (err) {
       setUploadError(err instanceof Error ? err.message : 'Upload failed');
     } finally {
@@ -62,6 +64,7 @@ export default function TicketDetailPage() {
   }
 
   async function handleDeleteAttachment(fileId: number) {
+    if (!window.confirm('Remove this attachment?')) return;
     setUploadError('');
     try {
       await deleteAttachment(`/tickets/${id}/attachments/${fileId}`);
@@ -70,6 +73,9 @@ export default function TicketDetailPage() {
       setUploadError(err instanceof Error ? err.message : 'Delete failed');
     }
   }
+
+  const canRemove = (a: Attachment) => user?.role === 'SUPPORT' || a.uploadedById === user?.id;
+  const ticketLevel = attachments.filter((a) => a.messageId == null);
 
   return (
     <div className="card stack">
@@ -88,19 +94,18 @@ export default function TicketDetailPage() {
 
       <section>
         <h3>Attachments</h3>
-        {attachments.length === 0 && <p className="muted">No attachments.</p>}
-        {attachments.length > 0 && (
+        {ticketLevel.length === 0 && <p className="muted">No ticket-level attachments.</p>}
+        {ticketLevel.length > 0 && (
           <ul>
-            {attachments.map((a) => (
-              <li key={a.id}>
-                <button
-                  type="button"
-                  className="link"
-                  onClick={() => downloadFile(`/tickets/${ticket.id}/attachments/${a.id}`, a.originalName).catch((err) => setUploadError(err.message))}
-                >
+            {ticketLevel.map((a) => (
+              <li key={a.id} style={{ marginBottom: 6 }}>
+                <button type="button" className="link" onClick={() => downloadAttachment(ticket.id, a).catch((err) => setUploadError(err.message))}>
                   {a.originalName}
                 </button>
-                <span className="muted"> ({Math.ceil(a.sizeBytes / 1024)} KB, {a.uploadedBy?.name ?? 'Unknown'}, {formatDate(a.createdAt)})</span>
+                <span className="muted"> ({formatSize(a.sizeBytes)}, {a.uploadedBy?.name ?? 'Unknown'}, {formatDate(a.createdAt)})</span>
+                {canRemove(a) && (
+                  <button type="button" className="secondary" style={{ marginLeft: 8 }} onClick={() => handleDeleteAttachment(a.id)}>Remove</button>
+                )}
               </li>
             ))}
           </ul>
@@ -110,12 +115,16 @@ export default function TicketDetailPage() {
           {uploading && <span className="muted"> Uploading...</span>}
         </div>
         {uploadError && <p className="error">{uploadError}</p>}
+        <p className="muted" style={{ marginTop: 8 }}>
+          Attachments linked to a specific message appear under that message in the conversation.
+        </p>
       </section>
 
       <MessageThread
         ticketId={ticket.id}
         closed={ticket.status === 'CLOSED'}
         canInternal={ticket.permissions?.canAddInternalNote ?? false}
+        onChanged={refresh}
       />
       <HistoryList ticketId={ticket.id} refreshKey={refreshKey} />
     </div>

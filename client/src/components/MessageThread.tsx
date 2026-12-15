@@ -1,22 +1,33 @@
 import { useCallback, useEffect, useState } from 'react';
-import type { FormEvent } from 'react';
-import { api } from '../api';
-import type { Message } from '../api';
-import { formatDate } from '../format';
+import type { ChangeEvent, FormEvent } from 'react';
+import { api, downloadAttachment, uploadFile } from '../api';
+import type { Attachment, Message } from '../api';
+import { useAuth } from '../auth/AuthContext';
+import { formatDate, formatSize } from '../format';
 
-type Props = { ticketId: number; closed: boolean; canInternal: boolean };
+type Props = { ticketId: number; closed: boolean; canInternal: boolean; onChanged?: () => void };
 
-export default function MessageThread({ ticketId, closed, canInternal }: Props) {
+export default function MessageThread({ ticketId, closed, canInternal, onChanged }: Props) {
+  const { user } = useAuth();
   const [messages, setMessages] = useState<Message[]>([]);
+  const [attachments, setAttachments] = useState<Attachment[]>([]);
   const [body, setBody] = useState('');
   const [internal, setInternal] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
-  const load = useCallback(
-    () => api<Message[]>(`/tickets/${ticketId}/messages`).then(setMessages).catch((e) => setError(e.message)),
-    [ticketId],
-  );
+  const load = useCallback(async () => {
+    try {
+      const [msgs, atts] = await Promise.all([
+        api<Message[]>(`/tickets/${ticketId}/messages`),
+        api<Attachment[]>(`/tickets/${ticketId}/attachments`),
+      ]);
+      setMessages(msgs);
+      setAttachments(atts);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to load messages');
+    }
+  }, [ticketId]);
 
   useEffect(() => {
     load();
@@ -34,12 +45,45 @@ export default function MessageThread({ ticketId, closed, canInternal }: Props) 
       setBody('');
       setInternal(false);
       await load();
+      onChanged?.();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not send message');
     } finally {
       setBusy(false);
     }
   }
+
+  async function attachToMessage(messageId: number, e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setError('');
+    try {
+      await uploadFile(`/tickets/${ticketId}/attachments`, file, messageId);
+      await load();
+      onChanged?.();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Upload failed');
+    }
+  }
+
+  async function removeAttachment(attachmentId: number) {
+    if (!window.confirm('Remove this attachment?')) return;
+    setError('');
+    try {
+      await api(`/tickets/${ticketId}/attachments/${attachmentId}`, { method: 'DELETE' });
+      await load();
+      onChanged?.();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not remove attachment');
+    }
+  }
+
+  function canRemove(a: Attachment) {
+    return user?.role === 'SUPPORT' || a.uploadedById === user?.id;
+  }
+
+  const byMessage = (messageId: number) => attachments.filter((a) => a.messageId === messageId);
 
   return (
     <section>
@@ -52,6 +96,27 @@ export default function MessageThread({ ticketId, closed, canInternal }: Props) 
             {m.isInternal && <span className="badge">Internal note</span>}
           </div>
           <div style={{ whiteSpace: 'pre-wrap' }}>{m.body}</div>
+
+          {byMessage(m.id).map((a) => (
+            <div key={a.id} className="file" style={{ marginTop: 6, display: 'flex', gap: 8, alignItems: 'center' }}>
+              <button type="button" className="link" onClick={() => downloadAttachment(ticketId, a).catch((err) => setError(err.message))}>
+                {a.originalName}
+              </button>
+              <span className="muted">{formatSize(a.sizeBytes)}</span>
+              {canRemove(a) && (
+                <button type="button" className="secondary" onClick={() => removeAttachment(a.id)}>Remove</button>
+              )}
+            </div>
+          ))}
+
+          {!closed && (
+            <div style={{ marginTop: 6 }}>
+              <label className="muted" style={{ cursor: 'pointer' }}>
+                Attach file
+                <input type="file" hidden onChange={(e) => attachToMessage(m.id, e)} />
+              </label>
+            </div>
+          )}
         </div>
       ))}
 

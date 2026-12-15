@@ -4,7 +4,7 @@ import { CreateMessageDto } from './dto/create-message.dto.js';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard.js';
 import { RolesGuard } from '../../common/guards/roles.guard.js';
 import { CurrentUser } from '../../common/decorators/current-user.decorator.js';
-import { type AuthUser } from '../../common/decorators/roles.decorator.js';
+import type { AuthUser } from '../../common/decorators/roles.decorator.js';
 
 @Controller('tickets/:ticketId/messages')
 @UseGuards(JwtAuthGuard, RolesGuard)
