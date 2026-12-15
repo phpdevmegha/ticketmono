@@ -6,6 +6,7 @@ import { ChangeStatusDto } from '../tickets/dto/change-status.dto.js';
 import { AssignTicketDto } from '../tickets/dto/assign-ticket.dto.js';
 import { ListTicketsQueryDto } from '../tickets/dto/list-tickets.query.dto.js';
 import { HistoryService } from '../../modules/history/history.service.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
 import { ALLOWED_TRANSITIONS, StatusName } from './statuses.js';
 import { UsersService } from '../../modules/users/users.service.js';
 import { ticketPolicy } from './ticket.policy.js';
@@ -21,6 +22,7 @@ export class TicketsService {
     private readonly prisma: PrismaService,
     private readonly historyService: HistoryService,
     private readonly users: UsersService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   private get tickets() {
@@ -175,6 +177,15 @@ export class TicketsService {
         fromValue: from,
         toValue: to,
       });
+      await this.notifications.recordStatusChange(tx, {
+        actor: user,
+        ticket: {
+          id,
+          createdById: ticket.createdById,
+          assigneeId: ticket.assigneeId ?? null,
+        },
+        status: to,
+      });
       return this.view(user, updated);
     });
   }
@@ -212,6 +223,14 @@ export class TicketsService {
         action: 'assigned',
         fromValue: ticket.assignee?.name ?? null,
         toValue: newName,
+      });
+      await this.notifications.recordAssignment(tx, {
+        actor: user,
+        ticket: {
+          id,
+          createdById: ticket.createdById,
+          assigneeId,
+        },
       });
       return this.view(user, updated);
     });

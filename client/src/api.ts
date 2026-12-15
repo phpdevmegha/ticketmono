@@ -61,6 +61,17 @@ export type SlaFlag = 'ON_TRACK' | 'AT_RISK' | 'BREACHED' | 'MET';
 export type TimerInfo = { flag: SlaFlag; dueAt: string; completedAt: string | null };
 export type SlaInfo = { response: TimerInfo; resolution: TimerInfo };
 
+export type Notification = {
+  id: number;
+  userId: string;
+  ticketId: number;
+  type: string;
+  message: string;
+  dedupeKey: string | null;
+  readAt: string | null;
+  createdAt: string;
+};
+
 export async function api<T>(path: string, options: RequestInit = {}): Promise<T> {
   const token = localStorage.getItem('token');
   const isForm = options.body instanceof FormData;
@@ -80,6 +91,23 @@ export async function api<T>(path: string, options: RequestInit = {}): Promise<T
     throw new Error(message ?? 'Request failed');
   }
   return data as T;
+}
+
+export function listNotifications() {
+  return api<Notification[]>('/notifications');
+}
+
+export async function getUnreadNotificationCount() {
+  const result = await api<{ count: number }>('/notifications/unread-count');
+  return result.count;
+}
+
+export function markNotificationRead(id: number) {
+  return api<Notification>(`/notifications/${id}/read`, { method: 'PATCH' });
+}
+
+export function markAllNotificationsRead() {
+  return api<{ updated: boolean }>('/notifications/read-all', { method: 'PATCH' });
 }
 
 export async function uploadFile<T>(path: string, file: File, messageId?: number): Promise<T> {

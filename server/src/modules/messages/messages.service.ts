@@ -4,12 +4,14 @@ import { TicketsService } from '../tickets/tickets.service.js';
 import type { AuthUser } from '../../common/decorators/roles.decorator.js';
 import { CreateMessageDto } from './dto/create-message.dto.js';
 import { countsAsFirstResponse } from '../sla/sla.policy.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
 
 @Injectable()
 export class MessagesService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly tickets: TicketsService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   private get messages() {
@@ -58,6 +60,16 @@ export class MessagesService {
       if (countsAsFirstResponse(user, ticket, isInternal)) {
         await tx.orm.public.Ticket.where({ id: ticketId }).update({ firstResponseAt: new Date() });
       }
+
+      await this.notifications.recordMessage(tx, {
+        actor: user,
+        ticket: {
+          id: ticketId,
+          createdById: ticket.createdById,
+          assigneeId: ticket.assigneeId ?? null,
+        },
+        isInternal,
+      });
 
       return message;
     });
