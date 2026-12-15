@@ -51,6 +51,10 @@ model Ticket {
   messages    TicketMessage[]
   history     TicketHistory[]
   attachments Attachment[]
+  responseDueAt   DateTime?
+  resolutionDueAt DateTime?
+  firstResponseAt DateTime?
+  resolvedAt      DateTime?
 
   @@index([createdById])
   @@index([status])

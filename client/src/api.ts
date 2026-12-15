@@ -18,6 +18,10 @@ export type Ticket = {
     canAssign: boolean;
     canAddInternalNote: boolean;
   };
+  responseDueAt?: string | null;
+  resolutionDueAt?: string | null;
+  firstResponseAt?: string | null;
+  resolvedAt?: string | null;
 };
 
 export type TicketListResponse = {

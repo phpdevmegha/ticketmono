@@ -18,7 +18,7 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'192cf31cbc94e1ecdaa2eba4523142559191e361af717991dfd2efdbf0b059ae'>;
+  StorageHashBase<'d1faba15685fe105bb7d9b1954d7c9e2fc388f28414f46a30b2bcffe2e08027c'>;
 export type ExecutionHash =
   ExecutionHashBase<'919d94e4cb42d24ca8703b3e49e165dcd858c88f0c0d63667978cee1a0a44947'>;
 export type ProfileHash =
@@ -364,8 +364,12 @@ export namespace Models {
     createdAt: FieldOutputTypes['public']['Ticket']['createdAt'];
     createdById: FieldOutputTypes['public']['Ticket']['createdById'];
     description: FieldOutputTypes['public']['Ticket']['description'];
+    firstResponseAt: FieldOutputTypes['public']['Ticket']['firstResponseAt'];
     id: FieldOutputTypes['public']['Ticket']['id'];
     priority: FieldOutputTypes['public']['Ticket']['priority'];
+    resolutionDueAt: FieldOutputTypes['public']['Ticket']['resolutionDueAt'];
+    resolvedAt: FieldOutputTypes['public']['Ticket']['resolvedAt'];
+    responseDueAt: FieldOutputTypes['public']['Ticket']['responseDueAt'];
     status: FieldOutputTypes['public']['Ticket']['status'];
     subject: FieldOutputTypes['public']['Ticket']['subject'];
     updatedAt: FieldOutputTypes['public']['Ticket']['updatedAt'];
@@ -783,6 +787,13 @@ type ContractBase = Omit<
                   readonly nullable: false;
                   readonly many: false;
                 };
+                readonly firstResponseAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
                 readonly id: {
                   readonly dataType: 'pg/int4';
                   readonly codecId: 'pg/int4@1';
@@ -801,6 +812,27 @@ type ContractBase = Omit<
                     readonly kind: 'literal';
                     readonly value: DefaultLiteralValue<'pg/text@1', 'MEDIUM'>;
                   };
+                  readonly many: false;
+                };
+                readonly resolutionDueAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly resolvedAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly responseDueAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly precision: 3 };
                   readonly many: false;
                 };
                 readonly status: {
@@ -1082,6 +1114,14 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
+              readonly firstResponseAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
               readonly id: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
@@ -1089,6 +1129,30 @@ type ContractBase = Omit<
               readonly priority: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly resolutionDueAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly resolvedAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly responseDueAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
               };
               readonly status: {
                 readonly nullable: false;
@@ -1168,8 +1232,12 @@ type ContractBase = Omit<
                 readonly createdAt: { readonly column: 'created_at' };
                 readonly createdById: { readonly column: 'created_by' };
                 readonly description: { readonly column: 'description' };
+                readonly firstResponseAt: { readonly column: 'firstResponseAt' };
                 readonly id: { readonly column: 'id' };
                 readonly priority: { readonly column: 'priority' };
+                readonly resolutionDueAt: { readonly column: 'resolutionDueAt' };
+                readonly resolvedAt: { readonly column: 'resolvedAt' };
+                readonly responseDueAt: { readonly column: 'responseDueAt' };
                 readonly status: { readonly column: 'status' };
                 readonly subject: { readonly column: 'subject' };
                 readonly updatedAt: { readonly column: 'updated_at' };

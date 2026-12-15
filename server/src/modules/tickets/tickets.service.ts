@@ -9,6 +9,7 @@ import { HistoryService } from '../../modules/history/history.service.js';
 import { ALLOWED_TRANSITIONS, StatusName } from './statuses.js';
 import { UsersService } from '../../modules/users/users.service.js';
 import { ticketPolicy } from './ticket.policy.js';
+import { dueTimes } from '../sla/sla.policy.js';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -26,11 +27,15 @@ export class TicketsService {
 
   create(user: AuthUser, dto: CreateTicketDto) {
     return this.prisma.db.transaction(async (tx) => {
+      const createdAt = new Date();
+      const priority = dto.priority ?? 'MEDIUM'; 
       const ticket = await tx.orm.public.Ticket.create({
         subject: dto.subject,
         description: dto.description,
-        priority: dto.priority ?? 'MEDIUM',
+        priority,
         createdById: user.id,
+        createdAt,                         // set explicitly so the due times match it exactly
+        ...dueTimes(priority, createdAt),  // adds responseDueAt and resolutionDueAt
       });
       await this.historyService.record(tx, {
         ticketId: ticket.id,

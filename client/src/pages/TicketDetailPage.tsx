@@ -87,6 +87,11 @@ export default function TicketDetailPage() {
       <p className="muted">
         Created by {ticket.createdBy?.name} on {formatDate(ticket.createdAt)}
         {' '}&middot; Assigned to {ticket.assignee?.name ?? 'nobody yet'}
+        {ticket.resolutionDueAt && (
+        <p className="muted">
+          Response due {formatDate(ticket.responseDueAt!)} &middot; Resolution due {formatDate(ticket.resolutionDueAt)}
+        </p>
+      )}
       </p>
       <StatusControl ticket={ticket} onChanged={refresh} />
       <AssignControl ticket={ticket} onChanged={refresh} />

@@ -1,0 +1,242 @@
+[
+  {
+    "id": "column.public.tickets.firstResponseAt",
+    "label": "Add column \"firstResponseAt\" to \"tickets\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "firstResponseAt",
+        "table": "tickets"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"firstResponseAt\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "tickets",
+          "firstResponseAt"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"firstResponseAt\" on \"tickets\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"firstResponseAt\"",
+        "sql": "ALTER TABLE \"public\".\"tickets\" ADD COLUMN \"firstResponseAt\" timestamptz(3)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"firstResponseAt\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "tickets",
+          "firstResponseAt"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"firstResponseAt\" on \"tickets\""
+        }
+      },
+      {
+        "description": "verify column \"firstResponseAt\" has type \"timestamp(3) with time zone\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "tickets",
+          "firstResponseAt",
+          "timestamp(3) with time zone"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.tickets.resolutionDueAt",
+    "label": "Add column \"resolutionDueAt\" to \"tickets\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "resolutionDueAt",
+        "table": "tickets"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"resolutionDueAt\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "tickets",
+          "resolutionDueAt"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"resolutionDueAt\" on \"tickets\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"resolutionDueAt\"",
+        "sql": "ALTER TABLE \"public\".\"tickets\" ADD COLUMN \"resolutionDueAt\" timestamptz(3)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"resolutionDueAt\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "tickets",
+          "resolutionDueAt"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"resolutionDueAt\" on \"tickets\""
+        }
+      },
+      {
+        "description": "verify column \"resolutionDueAt\" has type \"timestamp(3) with time zone\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "tickets",
+          "resolutionDueAt",
+          "timestamp(3) with time zone"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.tickets.resolvedAt",
+    "label": "Add column \"resolvedAt\" to \"tickets\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "resolvedAt",
+        "table": "tickets"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"resolvedAt\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "tickets",
+          "resolvedAt"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"resolvedAt\" on \"tickets\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"resolvedAt\"",
+        "sql": "ALTER TABLE \"public\".\"tickets\" ADD COLUMN \"resolvedAt\" timestamptz(3)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"resolvedAt\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "tickets",
+          "resolvedAt"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"resolvedAt\" on \"tickets\""
+        }
+      },
+      {
+        "description": "verify column \"resolvedAt\" has type \"timestamp(3) with time zone\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "tickets",
+          "resolvedAt",
+          "timestamp(3) with time zone"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.tickets.responseDueAt",
+    "label": "Add column \"responseDueAt\" to \"tickets\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "responseDueAt",
+        "table": "tickets"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"responseDueAt\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "tickets",
+          "responseDueAt"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"responseDueAt\" on \"tickets\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"responseDueAt\"",
+        "sql": "ALTER TABLE \"public\".\"tickets\" ADD COLUMN \"responseDueAt\" timestamptz(3)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"responseDueAt\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "tickets",
+          "responseDueAt"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"responseDueAt\" on \"tickets\""
+        }
+      },
+      {
+        "description": "verify column \"responseDueAt\" has type \"timestamp(3) with time zone\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "tickets",
+          "responseDueAt",
+          "timestamp(3) with time zone"
+        ]
+      }
+    ]
+  }
+]
